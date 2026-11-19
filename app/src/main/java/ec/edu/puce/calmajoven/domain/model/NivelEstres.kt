@@ -1,4 +1,4 @@
-package ec.edu.puce.calmajoven.data.model
+package ec.edu.puce.calmajoven.domain.model
 
 /** Rangos orientativos del test: 1–3 calma, 4–7 estrés moderado, 8–10 ansiedad alta. */
 enum class NivelEstres(val rango: IntRange) {
@@ -6,8 +6,8 @@ enum class NivelEstres(val rango: IntRange) {
     MODERADO(4..7),
     ALTO(8..10);
 
-    val codigoDiagnostico: String get() = "DIAG_$name"
-    val codigoRecomendacion: String get() = "REC_$name"
+    /** Código estable que se guarda en Room; no cambia aunque cambie el idioma de la app. */
+    val codigo: String get() = name
 
     companion object {
         val PUNTAJE_VALIDO: IntRange = 1..10
@@ -18,7 +18,6 @@ enum class NivelEstres(val rango: IntRange) {
             else -> ALTO
         }
 
-        fun desdeCodigo(codigo: String): NivelEstres? =
-            entries.firstOrNull { codigo == it.codigoDiagnostico || codigo == it.codigoRecomendacion }
+        fun desdeCodigo(codigo: String?): NivelEstres? = entries.firstOrNull { it.codigo == codigo }
     }
 }
