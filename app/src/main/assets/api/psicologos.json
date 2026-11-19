@@ -1,0 +1,32 @@
+[
+  {
+    "id": "1",
+    "nombre": "Dra. Ana",
+    "especialidad": "Psicología clínica juvenil",
+    "horario": "Lun a Vie · 15:00–18:00",
+    "modalidad": "Chat y videollamada",
+    "ciudad": "Quito",
+    "descripcion": "Acompaña a adolescentes con estrés académico, ansiedad y conflictos familiares.",
+    "disponible": true
+  },
+  {
+    "id": "2",
+    "nombre": "Dr. Luis",
+    "especialidad": "Manejo de ansiedad y estrés",
+    "horario": "Sáb · 09:00–12:00",
+    "modalidad": "Chat",
+    "ciudad": "Guayaquil",
+    "descripcion": "Técnicas breves para manejar crisis de ansiedad y mejorar el descanso.",
+    "disponible": true
+  },
+  {
+    "id": "3",
+    "nombre": "Psic. Carla",
+    "especialidad": "Orientación universitaria",
+    "horario": "Mar y Jue · 18:00–20:00",
+    "modalidad": "Chat",
+    "ciudad": "Cuenca",
+    "descripcion": "Apoyo en la transición del colegio a la universidad y en la elección de carrera.",
+    "disponible": false
+  }
+]
