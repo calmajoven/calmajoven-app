@@ -1,0 +1,72 @@
+package ec.edu.puce.calmajoven.domain.usecase
+
+import ec.edu.puce.calmajoven.domain.model.ErrorValidacion
+import ec.edu.puce.calmajoven.domain.model.NivelEstres
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EvaluarEstresUseCaseTest {
+
+    private val evaluar = EvaluarEstresUseCase(reloj = { 1_000L })
+
+    @Test
+    fun clasificaLosTresRangos() {
+        assertEquals(NivelEstres.CALMA, NivelEstres.desdePuntaje(1))
+        assertEquals(NivelEstres.CALMA, NivelEstres.desdePuntaje(3))
+        assertEquals(NivelEstres.MODERADO, NivelEstres.desdePuntaje(4))
+        assertEquals(NivelEstres.MODERADO, NivelEstres.desdePuntaje(7))
+        assertEquals(NivelEstres.ALTO, NivelEstres.desdePuntaje(8))
+        assertEquals(NivelEstres.ALTO, NivelEstres.desdePuntaje(10))
+    }
+
+    @Test
+    fun respuestaVaciaEsInvalidaSinExcepcion() {
+        assertEquals(
+            ResultadoEvaluacion.Invalida(ErrorValidacion.NIVEL_REQUERIDO),
+            evaluar(apodo = "", edadTexto = "", respuestaTexto = "  ")
+        )
+    }
+
+    @Test
+    fun respuestaFueraDeRangoEsInvalida() {
+        assertEquals(
+            ResultadoEvaluacion.Invalida(ErrorValidacion.NIVEL_FUERA_DE_RANGO),
+            evaluar(apodo = "", edadTexto = "", respuestaTexto = "11")
+        )
+        assertEquals(
+            ResultadoEvaluacion.Invalida(ErrorValidacion.NIVEL_FUERA_DE_RANGO),
+            evaluar(apodo = "", edadTexto = "", respuestaTexto = "0")
+        )
+    }
+
+    @Test
+    fun edadOpcionalPeroValidada() {
+        val sinEdad = evaluar(apodo = "Sol", edadTexto = "", respuestaTexto = "5") as ResultadoEvaluacion.Valida
+        assertNull(sinEdad.evaluacion.edad)
+        assertEquals(
+            ResultadoEvaluacion.Invalida(ErrorValidacion.EDAD_INVALIDA),
+            evaluar(apodo = "Sol", edadTexto = "5", respuestaTexto = "5")
+        )
+    }
+
+    @Test
+    fun evaluacionValidaLlevaDiagnosticoYFecha() {
+        val resultado = evaluar(apodo = "  Sol  ", edadTexto = "17", respuestaTexto = "9")
+        assertTrue(resultado is ResultadoEvaluacion.Valida)
+        val evaluacion = (resultado as ResultadoEvaluacion.Valida).evaluacion
+        assertEquals("Sol", evaluacion.apodo)
+        assertEquals(17, evaluacion.edad)
+        assertEquals(NivelEstres.ALTO, evaluacion.diagnostico)
+        assertEquals(1_000L, evaluacion.fechaRegistro)
+    }
+
+    @Test
+    fun validacionEnVivoNoMarcaErrorMientrasSeEscribeLaEdad() {
+        assertNull(evaluar.validarEdadEnVivo("1"))
+        assertNull(evaluar.validarEdadEnVivo("17"))
+        assertNull(evaluar.validarRespuesta(""))
+        assertEquals(ErrorValidacion.NIVEL_FUERA_DE_RANGO, evaluar.validarRespuesta("12"))
+    }
+}
