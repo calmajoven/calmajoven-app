@@ -8,9 +8,6 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
@@ -80,22 +77,15 @@ private val EsquemaOscuro = darkColorScheme(
     surfaceContainerHighest = ContenedorMasAltoOscuro
 )
 
-/** Color semántico del SOS: fijo, para que la emergencia se reconozca aunque cambie el tema. */
-@Immutable
-data class ColoresSos(val contenedor: Color, val contenido: Color)
-
-val LocalColoresSos = staticCompositionLocalOf {
-    ColoresSos(contenedor = CoralSos, contenido = SobreCoralSos)
-}
-
 /**
- * El modo oscuro sigue al sistema. `dynamicColor` (Material You, API 31+) queda desactivado por
- * defecto para conservar la paleta de calma de la marca; basta pasar `true` para activarlo.
+ * Material You: en Android 12+ la paleta se toma del fondo de pantalla del usuario
+ * (dynamicLight/DarkColorScheme); en versiones anteriores se usa la paleta de calma de la marca.
+ * El modo oscuro sigue al sistema. Los componentes solo leen roles de MaterialTheme.colorScheme.
  */
 @Composable
 fun CalmaJovenTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false,
+    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -106,17 +96,9 @@ fun CalmaJovenTheme(
         darkTheme -> EsquemaOscuro
         else -> EsquemaClaro
     }
-    val coloresSos = if (darkTheme) {
-        ColoresSos(contenedor = CoralSosOscuro, contenido = SobreCoralSosOscuro)
-    } else {
-        ColoresSos(contenedor = CoralSos, contenido = SobreCoralSos)
-    }
-
-    CompositionLocalProvider(LocalColoresSos provides coloresSos) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = Typography,
-            content = content
-        )
-    }
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = Typography,
+        content = content
+    )
 }

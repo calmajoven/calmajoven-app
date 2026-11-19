@@ -2,6 +2,8 @@ package ec.edu.puce.calmajoven.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+// Paleta de marca: se usa en Android 11 o inferior, donde no existe el color dinámico.
+
 // Claro: verde menta (primario), azul sereno (secundario), arena cálida (terciario, estrés moderado).
 val MentaPrimario = Color(0xFF2E6B5E)
 val MentaContenedor = Color(0xFFB8EFDF)
@@ -51,9 +53,3 @@ val ContenedorBajoOscuro = Color(0xFF171D1B)
 val ContenedorOscuro = Color(0xFF1B211F)
 val ContenedorAltoOscuro = Color(0xFF252B29)
 val ContenedorMasAltoOscuro = Color(0xFF303634)
-
-// Rojo coral semántico del botón SOS (contraste de al menos 4.5:1 con su texto en ambos modos).
-val CoralSos = Color(0xFFC4453A)
-val SobreCoralSos = Color(0xFFFFFFFF)
-val CoralSosOscuro = Color(0xFFFFB4A8)
-val SobreCoralSosOscuro = Color(0xFF5C1410)
