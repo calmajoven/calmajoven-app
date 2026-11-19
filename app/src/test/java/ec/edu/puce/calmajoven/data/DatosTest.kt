@@ -3,7 +3,9 @@ package ec.edu.puce.calmajoven.data
 import ec.edu.puce.calmajoven.data.local.entity.EvaluacionEntity
 import ec.edu.puce.calmajoven.data.mapper.aDominio
 import ec.edu.puce.calmajoven.data.mapper.aEntidad
+import ec.edu.puce.calmajoven.data.remote.JsonRed
 import ec.edu.puce.calmajoven.data.remote.dto.PsicologoDto
+import ec.edu.puce.calmajoven.data.remote.dto.SolicitudChatDto
 import ec.edu.puce.calmajoven.data.remote.llamadaSegura
 import ec.edu.puce.calmajoven.domain.model.ErrorRed
 import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
@@ -18,6 +20,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
@@ -56,6 +59,18 @@ class DatosTest {
         )
         assertEquals("Dra. Ana", dto.nombre)
         assertEquals(true, dto.disponible)
+    }
+
+    @Test
+    fun postEnviaCamposPorDefectoYOmiteIdNulo() {
+        // MockAPI rellena con datos inventados los campos que faltan en el cuerpo del POST.
+        val cuerpo = JsonRed.encodeToString(
+            SolicitudChatDto.serializer(),
+            SolicitudChatDto(psicologoId = "1", mensaje = "Hola")
+        )
+        assertTrue(cuerpo, "\"apodo\":\"\"" in cuerpo)
+        assertTrue(cuerpo, "\"estado\":\"PENDIENTE\"" in cuerpo)
+        assertTrue(cuerpo, "\"id\"" !in cuerpo)
     }
 
     @Test

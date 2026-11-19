@@ -4,6 +4,7 @@ import android.content.Context
 import ec.edu.puce.calmajoven.BuildConfig
 import ec.edu.puce.calmajoven.data.local.AppDatabase
 import ec.edu.puce.calmajoven.data.remote.CalmaJovenApiService
+import ec.edu.puce.calmajoven.data.remote.JsonRed
 import ec.edu.puce.calmajoven.data.remote.simulado.ServidorSimuladoInterceptor
 import ec.edu.puce.calmajoven.data.repository.EjercicioRepositoryImpl
 import ec.edu.puce.calmajoven.data.repository.EvaluacionRepositoryImpl
@@ -16,7 +17,6 @@ import ec.edu.puce.calmajoven.domain.repository.PsicologoRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -35,11 +35,7 @@ class AppContainer(context: Context) {
 
     private val baseDatos = AppDatabase.getInstance(context, alcanceApp)
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-        coerceInputValues = true
-        explicitNulls = false
-    }
+    private val json = JsonRed
 
     private val usaServidorSimulado = BuildConfig.API_BASE_URL.isBlank()
 
