@@ -18,20 +18,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -42,80 +48,137 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import ec.edu.puce.calmajoven.R
-import ec.edu.puce.calmajoven.data.model.PsicologoVoluntario
-import ec.edu.puce.calmajoven.data.source.FuenteDatosLocal
+import ec.edu.puce.calmajoven.domain.model.LineaAyuda
+import ec.edu.puce.calmajoven.domain.model.PsicologoVoluntario
 import ec.edu.puce.calmajoven.ui.components.abrirMarcador
+import ec.edu.puce.calmajoven.ui.state.ApoyoUiState
+import ec.edu.puce.calmajoven.ui.state.RedUiState
 import ec.edu.puce.calmajoven.ui.theme.CalmaJovenTheme
-import ec.edu.puce.calmajoven.ui.theme.LocalColoresSos
+import ec.edu.puce.calmajoven.ui.viewmodel.ApoyoViewModel
 import kotlinx.coroutines.launch
+
+@Composable
+fun ApoyoRoute(
+    onAbrirPsicologo: (Long) -> Unit,
+    bottomBar: @Composable () -> Unit,
+    viewModel: ApoyoViewModel = viewModel(factory = ApoyoViewModel.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    SupportScreen(
+        uiState = uiState,
+        onSincronizar = viewModel::sincronizar,
+        onAvisoSincronizacionMostrado = viewModel::avisoSincronizacionMostrado,
+        onAbrirPsicologo = onAbrirPsicologo,
+        bottomBar = bottomBar
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SupportScreen(
-    psicologos: List<PsicologoVoluntario>,
+    uiState: ApoyoUiState,
+    onSincronizar: () -> Unit,
+    onAvisoSincronizacionMostrado: () -> Unit,
+    onAbrirPsicologo: (Long) -> Unit,
     bottomBar: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val avisar: (String) -> Unit = { mensaje ->
-        scope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            snackbarHostState.showSnackbar(mensaje)
+    val sincronizando = uiState.sincronizacion is RedUiState.Loading
+    val textoReintentar = stringResource(R.string.accion_reintentar)
+
+    // Los resultados de red se muestran como avisos breves; la lista sigue viniendo de Room.
+    val avisoSincronizacion = when (val estado = uiState.sincronizacion) {
+        is RedUiState.Success -> stringResource(R.string.sincronizacion_exito, estado.datos)
+        is RedUiState.Error -> stringResource(estado.mensaje)
+        else -> null
+    }
+    LaunchedEffect(uiState.sincronizacion) {
+        val mensaje = avisoSincronizacion ?: return@LaunchedEffect
+        val esError = uiState.sincronizacion is RedUiState.Error
+        val resultado = snackbarHostState.showSnackbar(
+            message = mensaje,
+            actionLabel = if (esError) textoReintentar else null
+        )
+        onAvisoSincronizacionMostrado()
+        if (resultado == SnackbarResult.ActionPerformed) onSincronizar()
+    }
+
+    val marcar: (LineaAyuda) -> Unit = { linea ->
+        if (!abrirMarcador(context, linea.telefono)) {
+            scope.launch {
+                snackbarHostState.showSnackbar(context.getString(R.string.error_sin_marcador, linea.telefono))
+            }
         }
     }
-    val sinMarcador911 = stringResource(R.string.error_sin_marcador, FuenteDatosLocal.TELEFONO_ECU911)
-    val sinMarcador171 = stringResource(R.string.error_sin_marcador, FuenteDatosLocal.TELEFONO_MSP)
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.titulo_ayuda)) }) },
         bottomBar = bottomBar,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { if (!sincronizando) onSincronizar() },
+                icon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                text = { Text(stringResource(R.string.accion_actualizar_directorio)) }
+            )
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(top = 16.dp),
+                .padding(innerPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            BotonSos(
-                onClick = {
-                    if (!abrirMarcador(context, FuenteDatosLocal.TELEFONO_ECU911)) avisar(sinMarcador911)
-                },
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            Text(
-                text = stringResource(R.string.sos_descripcion),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            OutlinedButton(
-                onClick = {
-                    if (!abrirMarcador(context, FuenteDatosLocal.TELEFONO_MSP)) avisar(sinMarcador171)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 16.dp)
-            ) {
-                Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.msp_boton))
+            if (sincronizando) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            } else {
+                Spacer(Modifier.size(4.dp))
+            }
+
+            val principal = uiState.lineas.firstOrNull { it.esPrincipal }
+            if (principal != null) {
+                BotonSos(
+                    onClick = { marcar(principal) },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Text(
+                    text = stringResource(R.string.sos_descripcion, principal.nombre),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+            uiState.lineas.filterNot { it.esPrincipal }.forEach { linea ->
+                OutlinedButton(
+                    onClick = { marcar(linea) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 16.dp)
+                ) {
+                    Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.linea_boton, linea.nombre, linea.telefono))
+                }
             }
 
             Text(
                 text = stringResource(R.string.titulo_psicologos),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp)
                     .semantics { heading() }
             )
-            if (psicologos.isEmpty()) {
+            if (uiState.psicologos.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.psicologos_vacio),
+                    text = stringResource(
+                        if (sincronizando) R.string.psicologos_descargando else R.string.psicologos_vacio
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp)
@@ -125,16 +188,12 @@ fun SupportScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    // Espacio inferior para que el FAB no tape la última tarjeta.
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(items = psicologos, key = { it.id }) { psicologo ->
-                        TarjetaPsicologo(
-                            psicologo = psicologo,
-                            onIrAlChat = {
-                                avisar(context.getString(R.string.chat_proximamente, psicologo.nombre))
-                            }
-                        )
+                    items(items = uiState.psicologos, key = { it.id }) { psicologo ->
+                        TarjetaPsicologo(psicologo = psicologo, onIrAlChat = { onAbrirPsicologo(psicologo.id) })
                     }
                 }
             }
@@ -144,12 +203,11 @@ fun SupportScreen(
 
 @Composable
 private fun BotonSos(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colores = LocalColoresSos.current
     Button(
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(
-            containerColor = colores.contenedor,
-            contentColor = colores.contenido
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError
         ),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
         modifier = modifier
@@ -190,6 +248,13 @@ private fun TarjetaPsicologo(psicologo: PsicologoVoluntario, onIrAlChat: () -> U
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(psicologo.horario, style = MaterialTheme.typography.bodyMedium)
+                if (!psicologo.disponible) {
+                    Text(
+                        text = stringResource(R.string.psicologo_no_disponible),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
             Spacer(Modifier.width(8.dp))
             FilledTonalButton(onClick = onIrAlChat, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -203,7 +268,23 @@ private fun TarjetaPsicologo(psicologo: PsicologoVoluntario, onIrAlChat: () -> U
 @Preview(name = "Ayuda · oscuro", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun SupportScreenPreview() {
-    CalmaJovenTheme {
-        SupportScreen(psicologos = FuenteDatosLocal.psicologos, bottomBar = {})
+    CalmaJovenTheme(dynamicColor = false) {
+        SupportScreen(
+            uiState = ApoyoUiState(
+                cargando = false,
+                lineas = listOf(
+                    LineaAyuda(1, "ECU 911", "911", "Emergencias", esPrincipal = true),
+                    LineaAyuda(2, "Ministerio de Salud Pública", "171", "Salud", esPrincipal = false)
+                ),
+                psicologos = listOf(
+                    PsicologoVoluntario(1, "Dra. Ana", "Psicología clínica juvenil", "Lun a Vie · 15:00–18:00", "Chat", "Quito", "", true),
+                    PsicologoVoluntario(2, "Dr. Luis", "Manejo de ansiedad", "Sáb · 09:00–12:00", "Chat", "Guayaquil", "", false)
+                )
+            ),
+            onSincronizar = {},
+            onAvisoSincronizacionMostrado = {},
+            onAbrirPsicologo = {},
+            bottomBar = {}
+        )
     }
 }

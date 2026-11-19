@@ -7,8 +7,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -18,17 +16,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import ec.edu.puce.calmajoven.ui.screens.GuidesScreen
-import ec.edu.puce.calmajoven.ui.screens.SupportScreen
-import ec.edu.puce.calmajoven.ui.screens.TestScreen
-import ec.edu.puce.calmajoven.ui.viewmodel.CalmaJovenViewModel
+import ec.edu.puce.calmajoven.ui.screens.ApoyoRoute
+import ec.edu.puce.calmajoven.ui.screens.DetallePsicologoRoute
+import ec.edu.puce.calmajoven.ui.screens.GuiasRoute
+import ec.edu.puce.calmajoven.ui.screens.TestRoute
 
+/** Único NavHost de la app. Cada destino crea su propio ViewModel, ligado a su entrada en la pila. */
 @Composable
-fun CalmaJovenNavGraph(
-    navController: NavHostController = rememberNavController(),
-    // Un único ViewModel a nivel de Activity: el historial que genera el Test se ve en Guías.
-    viewModel: CalmaJovenViewModel = viewModel()
-) {
+fun CalmaJovenNavGraph(navController: NavHostController = rememberNavController()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destinoActual = backStackEntry?.destination
     val irAPestana: (PestanaPrincipal) -> Unit = { navController.navegarAPestana(it) }
@@ -38,29 +33,21 @@ fun CalmaJovenNavGraph(
 
     NavHost(navController = navController, startDestination = TestRuta) {
         composable<TestRuta> {
-            val formulario by viewModel.formulario.collectAsStateWithLifecycle()
-            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-            TestScreen(
-                formulario = formulario,
-                uiState = uiState,
-                onApodoChange = viewModel::onApodoChange,
-                onEdadChange = viewModel::onEdadChange,
-                onRespuestaChange = viewModel::onRespuestaChange,
-                onOpcionRapida = viewModel::onOpcionRapida,
-                onEvaluar = viewModel::evaluar,
-                onNuevoTest = viewModel::nuevoTest,
-                onIrAAyuda = { irAPestana(PestanaPrincipal.AYUDA) },
+            TestRoute(onIrAAyuda = { irAPestana(PestanaPrincipal.AYUDA) }, bottomBar = bottomBar)
+        }
+        composable<GuiasRuta> {
+            GuiasRoute(bottomBar = bottomBar)
+        }
+        composable<AyudaRuta> {
+            ApoyoRoute(
+                onAbrirPsicologo = { id ->
+                    navController.navigate(DetallePsicologoRuta(psicologoId = id)) { launchSingleTop = true }
+                },
                 bottomBar = bottomBar
             )
         }
-        composable<GuiasRuta> {
-            val ejercicios by viewModel.ejercicios.collectAsStateWithLifecycle()
-            val historial by viewModel.historial.collectAsStateWithLifecycle()
-            GuidesScreen(ejercicios = ejercicios, historial = historial, bottomBar = bottomBar)
-        }
-        composable<AyudaRuta> {
-            val psicologos by viewModel.psicologos.collectAsStateWithLifecycle()
-            SupportScreen(psicologos = psicologos, bottomBar = bottomBar)
+        composable<DetallePsicologoRuta> {
+            DetallePsicologoRoute(onVolver = { navController.popBackStack() })
         }
     }
 }

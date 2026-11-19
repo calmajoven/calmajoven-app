@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,21 +22,31 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,27 +56,70 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import ec.edu.puce.calmajoven.R
-import ec.edu.puce.calmajoven.data.model.EjercicioRespiracion
-import ec.edu.puce.calmajoven.data.model.EvaluacionEmocional
-import ec.edu.puce.calmajoven.data.source.FuenteDatosLocal
-import ec.edu.puce.calmajoven.ui.components.textoDiagnostico
+import ec.edu.puce.calmajoven.domain.model.EjercicioRespiracion
+import ec.edu.puce.calmajoven.domain.model.EjerciciosParaTi
+import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
+import ec.edu.puce.calmajoven.domain.model.NivelEstres
+import ec.edu.puce.calmajoven.ui.components.diagnosticoRes
 import ec.edu.puce.calmajoven.ui.components.textoFecha
+import ec.edu.puce.calmajoven.ui.state.GuiasUiState
 import ec.edu.puce.calmajoven.ui.theme.CalmaJovenTheme
+import ec.edu.puce.calmajoven.ui.viewmodel.GuiasViewModel
 
 private val EaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
+
+@Composable
+fun GuiasRoute(
+    bottomBar: @Composable () -> Unit,
+    viewModel: GuiasViewModel = viewModel(factory = GuiasViewModel.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    GuidesScreen(
+        uiState = uiState,
+        onEliminar = viewModel::eliminar,
+        onDeshacerEliminacion = viewModel::deshacerEliminacion,
+        onAvisoMostrado = viewModel::avisoEliminacionMostrado,
+        bottomBar = bottomBar
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GuidesScreen(
-    ejercicios: List<EjercicioRespiracion>,
-    historial: List<EvaluacionEmocional>,
+    uiState: GuiasUiState,
+    onEliminar: (EvaluacionEmocional) -> Unit,
+    onDeshacerEliminacion: () -> Unit,
+    onAvisoMostrado: () -> Unit,
     bottomBar: @Composable () -> Unit
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val textoEliminado = stringResource(R.string.historial_eliminado)
+    val textoDeshacer = stringResource(R.string.accion_deshacer)
+
+    LaunchedEffect(uiState.ultimaEliminada) {
+        if (uiState.ultimaEliminada == null) return@LaunchedEffect
+        val resultado = snackbarHostState.showSnackbar(
+            message = textoEliminado,
+            actionLabel = textoDeshacer,
+            duration = SnackbarDuration.Short
+        )
+        if (resultado == SnackbarResult.ActionPerformed) onDeshacerEliminacion() else onAvisoMostrado()
+    }
+
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.titulo_guias)) }) },
-        bottomBar = bottomBar
+        bottomBar = bottomBar,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
+        if (uiState.cargando) {
+            Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+            return@Scaffold
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -74,21 +128,25 @@ fun GuidesScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             TituloSeccion(stringResource(R.string.titulo_ejercicios))
-            if (ejercicios.isEmpty()) {
+            if (uiState.ejercicios.ejercicios.isEmpty()) {
                 TextoVacio(stringResource(R.string.ejercicios_vacio))
             } else {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(items = ejercicios, key = { it.id }) { ejercicio ->
-                        TarjetaEjercicio(ejercicio)
+                    items(items = uiState.ejercicios.ejercicios, key = { it.id }) { ejercicio ->
+                        TarjetaEjercicio(
+                            ejercicio = ejercicio,
+                            recomendado = uiState.ejercicios.ultimoNivel != null &&
+                                ejercicio.nivelRecomendado == uiState.ejercicios.ultimoNivel
+                        )
                     }
                 }
             }
 
             TituloSeccion(stringResource(R.string.titulo_historial))
-            if (historial.isEmpty()) {
+            if (uiState.historial.isEmpty()) {
                 TextoVacio(stringResource(R.string.historial_vacio))
             } else {
                 LazyColumn(
@@ -98,8 +156,8 @@ fun GuidesScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(items = historial, key = { it.id }) { evaluacion ->
-                        ItemHistorial(evaluacion)
+                    items(items = uiState.historial, key = { it.id }) { evaluacion ->
+                        ItemHistorial(evaluacion = evaluacion, onEliminar = { onEliminar(evaluacion) })
                     }
                 }
             }
@@ -129,7 +187,7 @@ private fun TextoVacio(texto: String) {
 }
 
 @Composable
-private fun TarjetaEjercicio(ejercicio: EjercicioRespiracion) {
+private fun TarjetaEjercicio(ejercicio: EjercicioRespiracion, recomendado: Boolean) {
     // Divulgación progresiva: los pasos se muestran solo si el usuario los pide.
     var expandida by rememberSaveable(ejercicio.id) { mutableStateOf(false) }
 
@@ -141,7 +199,24 @@ private fun TarjetaEjercicio(ejercicio: EjercicioRespiracion) {
         modifier = Modifier.width(260.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (recomendado) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        text = stringResource(R.string.ejercicio_para_ti),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
             Text(ejercicio.titulo, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = stringResource(R.string.ejercicio_duracion, ejercicio.duracionMinutos),
+                style = MaterialTheme.typography.labelLarge
+            )
             Text(ejercicio.descripcion, style = MaterialTheme.typography.bodyMedium)
             AnimatedVisibility(
                 visible = expandida,
@@ -173,30 +248,34 @@ private fun TarjetaEjercicio(ejercicio: EjercicioRespiracion) {
 }
 
 @Composable
-private fun ItemHistorial(evaluacion: EvaluacionEmocional) {
+private fun ItemHistorial(evaluacion: EvaluacionEmocional, onEliminar: () -> Unit) {
+    val diagnostico = stringResource(evaluacion.diagnostico.diagnosticoRes())
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(
-                    R.string.historial_item,
-                    textoFecha(evaluacion.fecha),
-                    textoDiagnostico(evaluacion.diagnostico)
-                ),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = stringResource(R.string.historial_puntaje, evaluacion.puntaje),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.historial_item, textoFecha(evaluacion.fechaRegistro), diagnostico),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = stringResource(R.string.historial_puntaje, evaluacion.puntaje),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = onEliminar) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.cd_eliminar_diagnostico, diagnostico),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -205,10 +284,26 @@ private fun ItemHistorial(evaluacion: EvaluacionEmocional) {
 @Preview(name = "Guías · oscuro", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun GuidesScreenPreview() {
+    val ahora = System.currentTimeMillis()
     CalmaJovenTheme {
         GuidesScreen(
-            ejercicios = FuenteDatosLocal.ejercicios,
-            historial = FuenteDatosLocal.historialPrueba(),
+            uiState = GuiasUiState(
+                cargando = false,
+                ejercicios = EjerciciosParaTi(
+                    ultimoNivel = NivelEstres.MODERADO,
+                    ejercicios = listOf(
+                        EjercicioRespiracion(1, "Respirar 4 Tiempos", "Baja el ritmo del cuerpo.", "1. Inhala 4.", 2, NivelEstres.MODERADO),
+                        EjercicioRespiracion(2, "Técnica de Relajación", "Suelta la tensión.", "1. Aprieta.", 5, NivelEstres.ALTO)
+                    )
+                ),
+                historial = listOf(
+                    EvaluacionEmocional(1, "", null, 5, NivelEstres.MODERADO, ahora),
+                    EvaluacionEmocional(2, "", null, 2, NivelEstres.CALMA, ahora - 86_400_000)
+                )
+            ),
+            onEliminar = {},
+            onDeshacerEliminacion = {},
+            onAvisoMostrado = {},
             bottomBar = {}
         )
     }

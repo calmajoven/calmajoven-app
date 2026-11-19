@@ -1,0 +1,44 @@
+package ec.edu.puce.calmajoven.ui.state
+
+import androidx.annotation.StringRes
+import ec.edu.puce.calmajoven.domain.model.DetallePsicologo
+import ec.edu.puce.calmajoven.domain.model.EjerciciosParaTi
+import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
+import ec.edu.puce.calmajoven.domain.model.LineaAyuda
+import ec.edu.puce.calmajoven.domain.model.PsicologoVoluntario
+import ec.edu.puce.calmajoven.domain.model.SolicitudChat
+
+/** Estado de cualquier operación de red: la respuesta se mapea aquí de inmediato. */
+sealed interface RedUiState<out T> {
+    data object Idle : RedUiState<Nothing>
+    data object Loading : RedUiState<Nothing>
+    data class Success<T>(val datos: T) : RedUiState<T>
+    data class Error(@StringRes val mensaje: Int) : RedUiState<Nothing>
+}
+
+data class GuiasUiState(
+    val cargando: Boolean = true,
+    val ejercicios: EjerciciosParaTi = EjerciciosParaTi(ultimoNivel = null, ejercicios = emptyList()),
+    val historial: List<EvaluacionEmocional> = emptyList(),
+    val ultimaEliminada: EvaluacionEmocional? = null
+)
+
+data class ApoyoUiState(
+    val cargando: Boolean = true,
+    val lineas: List<LineaAyuda> = emptyList(),
+    val psicologos: List<PsicologoVoluntario> = emptyList(),
+    val sincronizacion: RedUiState<Int> = RedUiState.Idle
+)
+
+/** Formulario de solicitud de chat; los textos sobreviven a la muerte del proceso. */
+data class SolicitudFormState(
+    val apodo: String = "",
+    val mensaje: String = "",
+    @StringRes val errorMensaje: Int? = null
+)
+
+data class DetallePsicologoUiState(
+    val detalle: RedUiState<DetallePsicologo> = RedUiState.Loading,
+    val formulario: SolicitudFormState = SolicitudFormState(),
+    val solicitud: RedUiState<SolicitudChat> = RedUiState.Idle
+)

@@ -66,20 +66,46 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ec.edu.puce.calmajoven.R
-import ec.edu.puce.calmajoven.data.model.EvaluacionEmocional
-import ec.edu.puce.calmajoven.data.model.NivelEstres
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
+import ec.edu.puce.calmajoven.domain.model.NivelEstres
+import ec.edu.puce.calmajoven.ui.components.diagnosticoRes
 import ec.edu.puce.calmajoven.ui.components.etiquetaRes
-import ec.edu.puce.calmajoven.ui.components.textoDiagnostico
-import ec.edu.puce.calmajoven.ui.components.textoError
-import ec.edu.puce.calmajoven.ui.components.textoRecomendacion
+import ec.edu.puce.calmajoven.ui.components.recomendacionRes
 import ec.edu.puce.calmajoven.ui.state.DiagnosticoUiState
 import ec.edu.puce.calmajoven.ui.state.OpcionRapida
 import ec.edu.puce.calmajoven.ui.state.TestFormState
 import ec.edu.puce.calmajoven.ui.theme.CalmaJovenTheme
-import ec.edu.puce.calmajoven.ui.viewmodel.CalmaJovenViewModel
+import ec.edu.puce.calmajoven.ui.viewmodel.TestViewModel
 
 private val EaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
 
+/** Contenedor con estado: obtiene el ViewModel y traduce sus StateFlow en parámetros. */
+@Composable
+fun TestRoute(
+    onIrAAyuda: () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    viewModel: TestViewModel = viewModel(factory = TestViewModel.Factory)
+) {
+    val formulario by viewModel.formulario.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    TestScreen(
+        formulario = formulario,
+        uiState = uiState,
+        onApodoChange = viewModel::onApodoChange,
+        onEdadChange = viewModel::onEdadChange,
+        onRespuestaChange = viewModel::onRespuestaChange,
+        onOpcionRapida = viewModel::onOpcionRapida,
+        onEvaluar = viewModel::evaluar,
+        onNuevoTest = viewModel::nuevoTest,
+        onIrAAyuda = onIrAAyuda,
+        bottomBar = bottomBar
+    )
+}
+
+/** Vista sin estado: solo dibuja lo que recibe y emite eventos hacia arriba. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun TestScreen(
@@ -137,7 +163,10 @@ fun TestScreen(
                 value = formulario.edadTexto,
                 onValueChange = onEdadChange,
                 label = { Text(stringResource(R.string.campo_edad)) },
-                supportingText = { Text(stringResource(R.string.campo_edad_ayuda)) },
+                supportingText = {
+                    Text(stringResource(formulario.errorEdad ?: R.string.campo_edad_ayuda))
+                },
+                isError = formulario.errorEdad != null,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number,
@@ -149,8 +178,10 @@ fun TestScreen(
                 value = formulario.respuestaTexto,
                 onValueChange = onRespuestaChange,
                 label = { Text(stringResource(R.string.campo_respuesta)) },
-                supportingText = { Text(stringResource(R.string.campo_respuesta_ayuda)) },
-                isError = uiState is DiagnosticoUiState.Error,
+                supportingText = {
+                    Text(stringResource(formulario.errorRespuesta ?: R.string.campo_respuesta_ayuda))
+                },
+                isError = formulario.errorRespuesta != null || uiState is DiagnosticoUiState.Error,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number,
@@ -309,7 +340,7 @@ private fun ResultadoDiagnostico(
                 onIrAAyuda = onIrAAyuda
             )
 
-            is DiagnosticoUiState.Error -> TarjetaError(mensaje = textoError(estado.mensaje))
+            is DiagnosticoUiState.Error -> TarjetaError(mensaje = stringResource(estado.mensaje))
         }
     }
 }
@@ -320,8 +351,7 @@ private fun TarjetaResultado(
     onNuevoTest: () -> Unit,
     onIrAAyuda: () -> Unit
 ) {
-    val nivel = NivelEstres.desdeCodigo(evaluacion.diagnostico)
-        ?: NivelEstres.desdePuntaje(evaluacion.puntaje)
+    val nivel = evaluacion.diagnostico
     val esquema = MaterialTheme.colorScheme
     val (fondo, texto) = when (nivel) {
         NivelEstres.CALMA -> esquema.primaryContainer to esquema.onPrimaryContainer
@@ -345,7 +375,7 @@ private fun TarjetaResultado(
             Text(stringResource(R.string.resultado_titulo), style = MaterialTheme.typography.labelLarge)
             Text(saludo, style = MaterialTheme.typography.titleMedium)
             Text(
-                text = textoDiagnostico(evaluacion.diagnostico),
+                text = stringResource(nivel.diagnosticoRes()),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() }
             )
@@ -362,7 +392,7 @@ private fun TarjetaResultado(
             )
             Spacer(Modifier.size(4.dp))
             Text(stringResource(R.string.resultado_recomendacion), style = MaterialTheme.typography.labelLarge)
-            Text(textoRecomendacion(evaluacion.recomendaciones), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(nivel.recomendacionRes()), style = MaterialTheme.typography.bodyLarge)
             Text(
                 text = stringResource(R.string.resultado_aviso),
                 style = MaterialTheme.typography.bodyMedium,
@@ -414,7 +444,14 @@ private fun TestScreenPreview() {
         TestScreen(
             formulario = TestFormState(apodo = "Sol", respuestaTexto = "5", opcionRapida = OpcionRapida.MEDIO),
             uiState = DiagnosticoUiState.Success(
-                CalmaJovenViewModel.construirEvaluacion("demo", "Sol", 17, 5, "2026-11-05")
+                EvaluacionEmocional(
+                    id = 1,
+                    apodo = "Sol",
+                    edad = 17,
+                    puntaje = 5,
+                    diagnostico = NivelEstres.MODERADO,
+                    fechaRegistro = 0L
+                )
             ),
             onApodoChange = {},
             onEdadChange = {},

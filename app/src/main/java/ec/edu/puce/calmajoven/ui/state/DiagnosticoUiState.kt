@@ -1,6 +1,7 @@
 package ec.edu.puce.calmajoven.ui.state
 
-import ec.edu.puce.calmajoven.data.model.EvaluacionEmocional
+import androidx.annotation.StringRes
+import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
 
 /**
  * Estados cerrados de la pantalla de Test. Al ser sellada, el `when` de la UI es exhaustivo:
@@ -10,12 +11,22 @@ sealed class DiagnosticoUiState {
     object Idle : DiagnosticoUiState()
     object Loading : DiagnosticoUiState()
     data class Success(val evaluacion: EvaluacionEmocional) : DiagnosticoUiState()
-    data class Error(val mensaje: String) : DiagnosticoUiState()
+    data class Error(@StringRes val mensaje: Int) : DiagnosticoUiState()
 }
 
-/** Códigos que viajan en [DiagnosticoUiState.Error.mensaje]; la UI los resuelve con strings.xml. */
-object CodigosError {
-    const val NIVEL_REQUERIDO = "ERROR_NIVEL_REQUERIDO"
-    const val NIVEL_RANGO = "ERROR_NIVEL_RANGO"
-    const val EDAD_INVALIDA = "ERROR_EDAD_INVALIDA"
+/** Botones de puntaje rápido; cada uno equivale a un valor dentro de su rango. */
+enum class OpcionRapida(val valor: Int) {
+    BAJO(2),
+    MEDIO(5),
+    ALTO(9)
 }
+
+/** Entradas del test tal como las escribe el usuario, con sus errores de validación en vivo. */
+data class TestFormState(
+    val apodo: String = "",
+    val edadTexto: String = "",
+    val respuestaTexto: String = "",
+    val opcionRapida: OpcionRapida? = null,
+    @StringRes val errorRespuesta: Int? = null,
+    @StringRes val errorEdad: Int? = null
+)

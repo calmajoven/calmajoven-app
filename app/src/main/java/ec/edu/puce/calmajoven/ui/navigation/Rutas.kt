@@ -19,6 +19,10 @@ data object GuiasRuta
 @Serializable
 data object AyudaRuta
 
+/** Destino con argumento tipado: el id viaja como Long, validado por el compilador. */
+@Serializable
+data class DetallePsicologoRuta(val psicologoId: Long)
+
 enum class PestanaPrincipal(
     val ruta: Any,
     @StringRes val etiqueta: Int,

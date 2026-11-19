@@ -4,13 +4,11 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import ec.edu.puce.calmajoven.R
-import ec.edu.puce.calmajoven.data.model.NivelEstres
-import ec.edu.puce.calmajoven.ui.state.CodigosError
+import ec.edu.puce.calmajoven.domain.model.NivelEstres
 import ec.edu.puce.calmajoven.ui.state.OpcionRapida
-import java.text.ParseException
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Calendar
-import java.util.Locale
+import java.util.Date
 
 @StringRes
 fun NivelEstres.diagnosticoRes(): Int = when (this) {
@@ -33,53 +31,29 @@ fun OpcionRapida.etiquetaRes(): Int = when (this) {
     OpcionRapida.ALTO -> R.string.opcion_alto
 }
 
-/** Traduce un código de diagnóstico; si llega uno desconocido (p. ej. del backend) se muestra tal cual. */
-@Composable
-fun textoDiagnostico(codigo: String): String =
-    NivelEstres.desdeCodigo(codigo)?.let { stringResource(it.diagnosticoRes()) } ?: codigo
-
-@Composable
-fun textoRecomendacion(codigo: String): String =
-    NivelEstres.desdeCodigo(codigo)?.let { stringResource(it.recomendacionRes()) } ?: codigo
-
-@Composable
-fun textoError(codigo: String): String = stringResource(
-    when (codigo) {
-        CodigosError.NIVEL_REQUERIDO -> R.string.error_nivel_requerido
-        CodigosError.NIVEL_RANGO -> R.string.error_nivel_rango
-        CodigosError.EDAD_INVALIDA -> R.string.error_edad_invalida
-        else -> R.string.error_desconocido
-    }
-)
-
 sealed interface FechaRelativa {
     data object Hoy : FechaRelativa
     data object Ayer : FechaRelativa
-    data class Otra(val texto: String) : FechaRelativa
+    data class Otra(val fecha: Date) : FechaRelativa
 }
 
-/** Convierte una fecha ISO (yyyy-MM-dd) en Hoy / Ayer / dd/MM/yyyy. Función pura para poder probarla. */
-fun fechaRelativa(fechaIso: String, hoy: Calendar = Calendar.getInstance()): FechaRelativa {
-    val fecha = try {
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(fechaIso)
-    } catch (_: ParseException) {
-        null
-    } ?: return FechaRelativa.Otra(fechaIso)
-
-    val dia = Calendar.getInstance().apply { time = fecha }
+/** Clasifica una marca de tiempo en Hoy / Ayer / otra fecha. Función pura para poder probarla. */
+fun fechaRelativa(epochMillis: Long, hoy: Calendar = Calendar.getInstance()): FechaRelativa {
+    val dia = Calendar.getInstance().apply { timeInMillis = epochMillis }
     val ayer = (hoy.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
     return when {
         mismoDia(dia, hoy) -> FechaRelativa.Hoy
         mismoDia(dia, ayer) -> FechaRelativa.Ayer
-        else -> FechaRelativa.Otra(SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(fecha))
+        else -> FechaRelativa.Otra(dia.time)
     }
 }
 
+/** Respeta la configuración regional del dispositivo para el formato de la fecha. */
 @Composable
-fun textoFecha(fechaIso: String): String = when (val relativa = fechaRelativa(fechaIso)) {
+fun textoFecha(epochMillis: Long): String = when (val relativa = fechaRelativa(epochMillis)) {
     FechaRelativa.Hoy -> stringResource(R.string.fecha_hoy)
     FechaRelativa.Ayer -> stringResource(R.string.fecha_ayer)
-    is FechaRelativa.Otra -> relativa.texto
+    is FechaRelativa.Otra -> DateFormat.getDateInstance(DateFormat.MEDIUM).format(relativa.fecha)
 }
 
 private fun mismoDia(a: Calendar, b: Calendar) =
