@@ -21,3 +21,6 @@
 #-renamesourcefileattribute SourceFile
 # Rutas tipadas de Navigation (kotlinx.serialization): conservar las clases @Serializable.
 -keep class ec.edu.puce.calmajoven.ui.navigation.** { *; }
+
+# DTOs de red (kotlinx.serialization) y entidades de Room.
+-keep class ec.edu.puce.calmajoven.data.remote.dto.** { *; }
