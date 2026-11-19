@@ -151,12 +151,19 @@ Cuerpo de `POST solicitudes`:
 
 **Manejo de errores:** `llamadaSegura()` convierte `IOException` en `SinConexion`, HTTP 404 en `NoEncontrado`, otros HTTP en `Servidor(código)` y un JSON inválido en `Desconocido`. Cada caso tiene un mensaje en `strings.xml`.
 
-### Configurar el servidor
-- **Por defecto** (`calmajoven.apiBaseUrl=` vacío en `gradle.properties`) la app usa un **servidor simulado** dentro de OkHttp que responde el JSON anterior. Respeta el estado real de la red: en modo avión responde como un servidor inaccesible.
-- **Servidor real (MockAPI):** creen un proyecto en mockapi.io con los recursos `psicologos` (carguen el JSON de `assets/api`) y `solicitudes`, y pongan la URL:
-  ```properties
-  calmajoven.apiBaseUrl=https://XXXXXXXX.mockapi.io/api/v1/
-  ```
+### Servidor
+La app consume el proyecto **CalmaJoven EC** en MockAPI. La URL no se sube al repositorio: cada integrante la pone en su `local.properties` (ignorado por Git) y Gradle la inyecta como `BuildConfig.API_BASE_URL`:
+```properties
+calmajoven.apiBaseUrl=https://XXXXXXXX.mockapi.io/api/v1/
+```
+
+| Recurso | Campos |
+|---|---|
+| `psicologos` | `nombre`, `especialidad`, `horario`, `modalidad`, `ciudad`, `descripcion` (String) · `disponible` (Boolean) |
+| `solicitudes` | `psicologoId`, `apodo`, `mensaje`, `estado` (String) · `fechaCreacion` (Number) |
+
+- Los cuerpos JSON se envían con `encodeDefaults = true` ([`JsonRed`](app/src/main/java/ec/edu/puce/calmajoven/data/remote/JsonRed.kt)). Si se omiten los campos con su valor por defecto, MockAPI los rellena con datos inventados.
+- **Sin URL configurada** (o para desarrollar sin internet) la app usa un servidor simulado dentro de OkHttp con la misma forma JSON. En modo avión responde como un servidor inaccesible.
 
 ---
 
@@ -203,9 +210,9 @@ Las pruebas unitarias cubren la validación y clasificación del test, el ViewMo
 | Pantallas declarativas en Compose con UDF | ✔ |
 | Room: entidades, DAO y `RoomDatabase` Singleton | ✔ |
 | Capa de dominio y contratos de repositorio | ✔ |
-| Retrofit: servicio, DTOs y manejo de errores | ✔ (servidor simulado; MockAPI configurable) |
+| Retrofit: servicio, DTOs y manejo de errores | ✔ (MockAPI real; servidor simulado como respaldo) |
 
-**Fase 2:** conectar el API real del equipo, pruebas instrumentadas de Room, ventanas adaptativas (tablet/plegables) y el módulo opcional de ML Kit.
+**Fase 2:** pruebas instrumentadas de Room, ventanas adaptativas (tablet/plegables) y el módulo opcional de ML Kit.
 
 ---
 

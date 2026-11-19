@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -23,8 +25,12 @@ android {
             useSupportLibrary = true
         }
 
-        // URL de la API REST (p. ej. un proyecto de MockAPI). Vacía = servidor simulado local.
-        val apiBaseUrl = providers.gradleProperty("calmajoven.apiBaseUrl").getOrElse("")
+        // URL de la API REST: se lee de local.properties (no versionado). Vacía = servidor simulado local.
+        val propiedadesLocales = Properties().apply {
+            rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+        }
+        val apiBaseUrl = propiedadesLocales.getProperty("calmajoven.apiBaseUrl")
+            ?: providers.gradleProperty("calmajoven.apiBaseUrl").getOrElse("")
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 

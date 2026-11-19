@@ -30,3 +30,6 @@ local.properties
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Informes y entregables generados localmente
+docs/
