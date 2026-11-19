@@ -139,6 +139,7 @@ fun DetallePsicologoScreen(
                     detalle = detalle.datos,
                     formulario = uiState.formulario,
                     solicitud = uiState.solicitud,
+                    cancelando = uiState.cancelando,
                     onApodoChange = onApodoChange,
                     onMensajeChange = onMensajeChange,
                     onEnviar = onEnviar,
@@ -155,6 +156,7 @@ private fun ContenidoDetalle(
     detalle: DetallePsicologo,
     formulario: SolicitudFormState,
     solicitud: RedUiState<SolicitudChat>,
+    cancelando: Boolean,
     onApodoChange: (String) -> Unit,
     onMensajeChange: (String) -> Unit,
     onEnviar: () -> Unit,
@@ -202,7 +204,7 @@ private fun ContenidoDetalle(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         ) {
             when (solicitud) {
-                is RedUiState.Success -> SolicitudEnviada(solicitud.datos, psicologo, onCancelarSolicitud)
+                is RedUiState.Success -> SolicitudEnviada(solicitud.datos, psicologo, cancelando, onCancelarSolicitud)
                 is RedUiState.Error -> {
                     Aviso(
                         icono = { Icon(Icons.Filled.Warning, contentDescription = null) },
@@ -298,6 +300,7 @@ private fun FormularioSolicitud(
 private fun SolicitudEnviada(
     solicitud: SolicitudChat,
     psicologo: PsicologoVoluntario,
+    cancelando: Boolean,
     onCancelar: () -> Unit
 ) {
     Card(
@@ -321,8 +324,16 @@ private fun SolicitudEnviada(
                 text = stringResource(R.string.solicitud_numero, solicitud.id.orEmpty()),
                 style = MaterialTheme.typography.labelLarge
             )
-            OutlinedButton(onClick = onCancelar, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.solicitud_cancelar))
+            OutlinedButton(
+                onClick = onCancelar,
+                enabled = !cancelando,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                if (cancelando) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(stringResource(if (cancelando) R.string.solicitud_cancelando else R.string.solicitud_cancelar))
             }
         }
     }

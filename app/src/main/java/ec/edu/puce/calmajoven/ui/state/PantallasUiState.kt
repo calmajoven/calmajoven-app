@@ -40,5 +40,6 @@ data class SolicitudFormState(
 data class DetallePsicologoUiState(
     val detalle: RedUiState<DetallePsicologo> = RedUiState.Loading,
     val formulario: SolicitudFormState = SolicitudFormState(),
-    val solicitud: RedUiState<SolicitudChat> = RedUiState.Idle
+    val solicitud: RedUiState<SolicitudChat> = RedUiState.Idle,
+    val cancelando: Boolean = false
 )

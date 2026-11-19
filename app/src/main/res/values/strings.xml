@@ -114,6 +114,7 @@
     <string name="solicitud_enviada_detalle">%1$s te escribirá en su horario: %2$s.</string>
     <string name="solicitud_numero">Número de solicitud: %1$s</string>
     <string name="solicitud_cancelar">Cancelar solicitud</string>
+    <string name="solicitud_cancelando">Cancelando…</string>
 
     <!-- Descripciones para lectores de pantalla -->
     <string name="cd_asistente">Asistente virtual</string>

@@ -95,15 +95,16 @@ class DetallePsicologoViewModel(
     fun cancelarSolicitudEnviada() {
         val enviada = (_uiState.value.solicitud as? RedUiState.Success)?.datos ?: return
         val id = enviada.id ?: return
+        if (_uiState.value.cancelando) return
         viewModelScope.launch {
-            _uiState.update { it.copy(solicitud = RedUiState.Loading) }
+            _uiState.update { it.copy(cancelando = true) }
             when (val resultado = cancelarSolicitud(id)) {
                 is Resultado.Exito -> {
                     listOf(KEY_SOLICITUD_ID, KEY_SOLICITUD_FECHA).forEach { savedStateHandle.remove<Any>(it) }
-                    _uiState.update { it.copy(solicitud = RedUiState.Idle) }
+                    _uiState.update { it.copy(solicitud = RedUiState.Idle, cancelando = false) }
                 }
                 is Resultado.Fallo -> _uiState.update {
-                    it.copy(solicitud = RedUiState.Error(resultado.error.mensajeRes()))
+                    it.copy(solicitud = RedUiState.Error(resultado.error.mensajeRes()), cancelando = false)
                 }
             }
         }
