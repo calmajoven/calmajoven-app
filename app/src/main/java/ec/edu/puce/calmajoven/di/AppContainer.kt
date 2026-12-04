@@ -3,6 +3,7 @@ package ec.edu.puce.calmajoven.di
 import android.content.Context
 import ec.edu.puce.calmajoven.BuildConfig
 import ec.edu.puce.calmajoven.data.local.AppDatabase
+import ec.edu.puce.calmajoven.data.ml.ReconocedorMlKit
 import ec.edu.puce.calmajoven.data.remote.CalmaJovenApiService
 import ec.edu.puce.calmajoven.data.remote.JsonRed
 import ec.edu.puce.calmajoven.data.remote.simulado.ServidorSimuladoInterceptor
@@ -14,6 +15,7 @@ import ec.edu.puce.calmajoven.domain.repository.EjercicioRepository
 import ec.edu.puce.calmajoven.domain.repository.EvaluacionRepository
 import ec.edu.puce.calmajoven.domain.repository.LineaAyudaRepository
 import ec.edu.puce.calmajoven.domain.repository.PsicologoRepository
+import ec.edu.puce.calmajoven.domain.repository.ReconocedorImagenes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -69,4 +71,6 @@ class AppContainer(context: Context) {
 
     val psicologoRepository: PsicologoRepository =
         PsicologoRepositoryImpl(api, baseDatos.psicologoDao(), io)
+
+    val reconocedorImagenes: ReconocedorImagenes = ReconocedorMlKit(context, io)
 }

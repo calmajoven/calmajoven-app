@@ -92,6 +92,9 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
 
+    // ML Kit con el modelo incluido en el APK: etiqueta imágenes sin red y sin enviar fotos.
+    implementation(libs.mlkit.image.labeling)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

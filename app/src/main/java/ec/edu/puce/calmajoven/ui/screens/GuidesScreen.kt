@@ -51,6 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -73,6 +75,7 @@ private val EaseOut = CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
 
 @Composable
 fun GuiasRoute(
+    onAbrirAnclaje: () -> Unit,
     bottomBar: @Composable () -> Unit,
     viewModel: GuiasViewModel = viewModel(factory = GuiasViewModel.Factory)
 ) {
@@ -82,6 +85,7 @@ fun GuiasRoute(
         onEliminar = viewModel::eliminar,
         onDeshacerEliminacion = viewModel::deshacerEliminacion,
         onAvisoMostrado = viewModel::avisoEliminacionMostrado,
+        onAbrirAnclaje = onAbrirAnclaje,
         bottomBar = bottomBar
     )
 }
@@ -93,6 +97,7 @@ fun GuidesScreen(
     onEliminar: (EvaluacionEmocional) -> Unit,
     onDeshacerEliminacion: () -> Unit,
     onAvisoMostrado: () -> Unit,
+    onAbrirAnclaje: () -> Unit,
     bottomBar: @Composable () -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -145,6 +150,8 @@ fun GuidesScreen(
                 }
             }
 
+            EntradaAnclajeGuiado(onClick = onAbrirAnclaje)
+
             TituloSeccion(stringResource(R.string.titulo_historial))
             if (uiState.historial.isEmpty()) {
                 TextoVacio(stringResource(R.string.historial_vacio))
@@ -160,6 +167,36 @@ fun GuidesScreen(
                         ItemHistorial(evaluacion = evaluacion, onEliminar = { onEliminar(evaluacion) })
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Acceso al anclaje guiado con la cámara (ML Kit en el dispositivo). */
+@Composable
+private fun EntradaAnclajeGuiado(onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        ),
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .heightIn(min = 56.dp)
+                .padding(16.dp)
+        ) {
+            Icon(painterResource(R.drawable.ic_camara), contentDescription = null)
+            Spacer(Modifier.width(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.guias_anclaje_titulo), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.guias_anclaje_texto), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -310,6 +347,7 @@ private fun GuidesScreenPreview() {
             onEliminar = {},
             onDeshacerEliminacion = {},
             onAvisoMostrado = {},
+            onAbrirAnclaje = {},
             bottomBar = {}
         )
     }

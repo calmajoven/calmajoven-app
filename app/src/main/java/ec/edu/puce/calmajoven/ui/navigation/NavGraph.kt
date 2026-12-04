@@ -35,6 +35,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import ec.edu.puce.calmajoven.ui.screens.AnclajeRoute
 import ec.edu.puce.calmajoven.ui.screens.ApoyoRoute
 import ec.edu.puce.calmajoven.ui.screens.DetallePsicologoRoute
 import ec.edu.puce.calmajoven.ui.screens.GuiasRoute
@@ -106,7 +107,10 @@ private fun GrafoNavegacion(
             TestRoute(onIrAAyuda = { irAPestana(PestanaPrincipal.AYUDA) }, bottomBar = bottomBar)
         }
         composable<GuiasRuta> {
-            GuiasRoute(bottomBar = bottomBar)
+            GuiasRoute(
+                onAbrirAnclaje = { navController.navigate(AnclajeRuta) { launchSingleTop = true } },
+                bottomBar = bottomBar
+            )
         }
         composable<AyudaRuta> {
             ApoyoRoute(
@@ -115,6 +119,9 @@ private fun GrafoNavegacion(
                 },
                 bottomBar = bottomBar
             )
+        }
+        composable<AnclajeRuta> {
+            AnclajeRoute(onVolver = { navController.popBackStack() })
         }
         composable<DetallePsicologoRuta> {
             DetallePsicologoRoute(onVolver = { navController.popBackStack() })

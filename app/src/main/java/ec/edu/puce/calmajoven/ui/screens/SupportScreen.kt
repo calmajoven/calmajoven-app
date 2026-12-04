@@ -46,6 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -99,7 +100,7 @@ fun SupportScreen(
 
     // Los resultados de red se muestran como avisos breves; la lista sigue viniendo de Room.
     val avisoSincronizacion = when (val estado = uiState.sincronizacion) {
-        is RedUiState.Success -> stringResource(R.string.sincronizacion_exito, estado.datos)
+        is RedUiState.Success -> pluralStringResource(R.plurals.sincronizacion_exito, estado.datos, estado.datos)
         is RedUiState.Error -> stringResource(estado.mensaje)
         else -> null
     }

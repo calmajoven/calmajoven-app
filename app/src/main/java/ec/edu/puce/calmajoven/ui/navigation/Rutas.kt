@@ -19,6 +19,10 @@ data object GuiasRuta
 @Serializable
 data object AyudaRuta
 
+/** Ejercicio guiado de anclaje con reconocimiento de imágenes en el dispositivo. */
+@Serializable
+data object AnclajeRuta
+
 /** Destino con argumento tipado: el id viaja como Long, validado por el compilador. */
 @Serializable
 data class DetallePsicologoRuta(val psicologoId: Long)

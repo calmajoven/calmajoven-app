@@ -6,11 +6,13 @@ import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
 import ec.edu.puce.calmajoven.domain.model.LineaAyuda
 import ec.edu.puce.calmajoven.domain.model.PsicologoVoluntario
 import ec.edu.puce.calmajoven.domain.model.Resultado
+import ec.edu.puce.calmajoven.domain.model.ResultadoReconocimiento
 import ec.edu.puce.calmajoven.domain.model.SolicitudChat
 import ec.edu.puce.calmajoven.domain.repository.EjercicioRepository
 import ec.edu.puce.calmajoven.domain.repository.EvaluacionRepository
 import ec.edu.puce.calmajoven.domain.repository.LineaAyudaRepository
 import ec.edu.puce.calmajoven.domain.repository.PsicologoRepository
+import ec.edu.puce.calmajoven.domain.repository.ReconocedorImagenes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,4 +82,13 @@ class PsicologoRepositoryFake(lista: List<PsicologoVoluntario>) : PsicologoRepos
         Resultado.Exito(solicitud)
 
     override suspend fun cancelarSolicitud(id: String): Resultado<Unit> = Resultado.Exito(Unit)
+}
+
+/** Sustituye a ML Kit en las pruebas: responde siempre lo mismo y cuenta las llamadas. */
+class ReconocedorFake(private val respuesta: ResultadoReconocimiento) : ReconocedorImagenes {
+    var llamadas = 0
+    override suspend fun reconocer(uriImagen: String): ResultadoReconocimiento {
+        llamadas++
+        return respuesta
+    }
 }

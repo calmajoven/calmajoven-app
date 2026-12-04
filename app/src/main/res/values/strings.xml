@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <string name="app_name">CalmaJoven EC</string>
 
     <!-- Navegación inferior -->
@@ -103,7 +103,11 @@
     <string name="psicologo_disponible">Disponible</string>
     <string name="psicologo_no_disponible">No disponible por ahora</string>
     <string name="boton_chat">Ir al Chat</string>
-    <string name="sincronizacion_exito">Directorio actualizado: %1$d voluntarios.</string>
+    <plurals name="sincronizacion_exito">
+        <item quantity="one">Directorio actualizado: %1$d voluntario.</item>
+        <item quantity="many">Directorio actualizado: %1$d voluntarios.</item>
+        <item quantity="other">Directorio actualizado: %1$d voluntarios.</item>
+    </plurals>
     <string name="error_sin_marcador">Este dispositivo no puede abrir el marcador. Marca %1$s desde otro teléfono.</string>
 
     <!-- Detalle del psicólogo y solicitud de chat -->
@@ -114,7 +118,7 @@
     <string name="detalle_ciudad">Ciudad: %1$s</string>
     <string name="solicitud_titulo">Pide un espacio para conversar</string>
     <string name="campo_mensaje">¿Sobre qué te gustaría hablar?</string>
-    <string name="campo_mensaje_contador">%1$d/%2$d caracteres</string>
+    <string name="campo_mensaje_contador" tools:ignore="PluralsCandidate">%1$d/%2$d caracteres</string>
     <string name="solicitud_enviar">Enviar solicitud</string>
     <string name="solicitud_enviando">Enviando…</string>
     <string name="solicitud_no_disponible">Este voluntario no recibe solicitudes por ahora. Prueba con otra persona del directorio.</string>
@@ -129,5 +133,29 @@
     <string name="cd_telefono">Teléfono</string>
     <string name="cd_psicologo">Psicólogo voluntario</string>
     <string name="cd_volver">Volver</string>
+    <string name="cd_foto_anclaje">Foto que elegiste para el ejercicio</string>
+
+    <!-- Anclaje guiado con ML Kit -->
+    <string name="guias_anclaje_titulo">Anclaje guiado con la cámara</string>
+    <string name="guias_anclaje_texto">Toma una foto y nombra lo que ves. Se analiza en tu teléfono.</string>
+    <string name="anclaje_titulo" tools:ignore="TypographyDashes">Anclaje 5-4-3-2-1</string>
+    <string name="anclaje_intro">Cuando la mente se acelera, tus sentidos te traen de vuelta al presente. Ve paso a paso, sin prisa.</string>
+    <string name="anclaje_paso1_titulo">1. Nombra 5 cosas que ves</string>
+    <string name="anclaje_paso1_texto">Toma una foto de lo que tienes enfrente. Te mostraremos lo que reconocemos para que lo nombres en voz alta.</string>
+    <string name="anclaje_tomar_foto">Tomar foto</string>
+    <string name="anclaje_elegir_foto">Elegir foto</string>
+    <string name="anclaje_privacidad">La foto se analiza en tu teléfono y no se envía a internet.</string>
+    <string name="anclaje_analizando">Mirando tu foto…</string>
+    <string name="anclaje_instruccion_chips">Toca cada cosa cuando la nombres en voz alta:</string>
+    <string name="anclaje_progreso">Has nombrado %1$d de %2$d</string>
+    <string name="anclaje_paso_completado">Muy bien. Respira con calma y sigue con el paso 2.</string>
+    <string name="anclaje_sin_objetos">No reconocí objetos con claridad. Prueba con otra foto con más luz, o nombra por tu cuenta 5 cosas que veas.</string>
+    <string name="anclaje_error_imagen">No pudimos abrir esa foto. Vuelve a tomarla o elige otra.</string>
+    <string name="anclaje_error_modelo">No pudimos analizar la foto en este momento.</string>
+    <string name="anclaje_sin_camara">No encontramos una app de cámara. Puedes elegir una foto de tu galería.</string>
+    <string name="anclaje_siguientes">Después, sin la cámara</string>
+    <string name="anclaje_paso2">2. Toca 4 cosas a tu alrededor.</string>
+    <string name="anclaje_paso3">3. Escucha 3 sonidos.</string>
+    <string name="anclaje_paso4">4. Identifica 2 olores y 1 sabor.</string>
     <string name="cd_eliminar_diagnostico">Eliminar diagnóstico %1$s</string>
 </resources>
