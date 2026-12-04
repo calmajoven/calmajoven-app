@@ -98,4 +98,17 @@ class EvaluarEstresUseCaseTest {
         val resultado = evaluar("Sol", "", "5", "4") as ResultadoEvaluacion.Valida
         assertTrue(resultado.evaluacion.suenoInsuficiente)
     }
+
+    @Test
+    fun puntosDelDiaSumanSinPasarDeDiez() {
+        val normal = evaluar("Sol", "", "5", "", puntosDia = 2) as ResultadoEvaluacion.Valida
+        assertEquals(7, normal.evaluacion.puntaje)
+        assertEquals(2, normal.evaluacion.puntosDia)
+
+        val tope = evaluar("Sol", "", "9", "", puntosDia = 3) as ResultadoEvaluacion.Valida
+        assertEquals(10, tope.evaluacion.puntaje)
+        assertEquals(NivelEstres.ALTO, tope.evaluacion.diagnostico)
+        // Solo se registran los puntos que realmente sumaron.
+        assertEquals(1, tope.evaluacion.puntosDia)
+    }
 }

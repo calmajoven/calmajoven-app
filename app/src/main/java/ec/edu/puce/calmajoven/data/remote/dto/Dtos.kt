@@ -17,7 +17,8 @@ data class PsicologoDto(
     val modalidad: String = "",
     val ciudad: String = "",
     val descripcion: String = "",
-    val disponible: Boolean = true
+    val disponible: Boolean = true,
+    val enlaceChat: String? = null
 )
 
 @Serializable

@@ -3,7 +3,10 @@ package ec.edu.puce.calmajoven.data
 import ec.edu.puce.calmajoven.data.local.entity.EvaluacionEntity
 import ec.edu.puce.calmajoven.data.mapper.aDominio
 import ec.edu.puce.calmajoven.data.mapper.aEntidad
+import ec.edu.puce.calmajoven.data.mapper.aEntidadesActivas
 import ec.edu.puce.calmajoven.data.remote.JsonRed
+import ec.edu.puce.calmajoven.data.remote.dto.ConsejoDto
+import ec.edu.puce.calmajoven.data.remote.dto.PreguntaDiaDto
 import ec.edu.puce.calmajoven.data.remote.dto.PsicologoDto
 import ec.edu.puce.calmajoven.data.remote.dto.SolicitudChatDto
 import ec.edu.puce.calmajoven.data.remote.llamadaSegura
@@ -99,5 +102,28 @@ class DatosTest {
         assertEquals(FechaRelativa.Hoy, fechaRelativa(hoy.timeInMillis, hoy))
         assertEquals(FechaRelativa.Ayer, fechaRelativa(ayer.timeInMillis, hoy))
         assertEquals(FechaRelativa.Otra(haceUnaSemana.time), fechaRelativa(haceUnaSemana.timeInMillis, hoy))
+    }
+
+    @Test
+    fun soloSeAceptanEnlacesDeChatHttps() {
+        assertEquals("https://chat.example.com/a", PsicologoDto(id = "1", nombre = "A", enlaceChat = " https://chat.example.com/a ").aEntidad(0L)?.enlaceChat)
+        assertNull(PsicologoDto(id = "1", nombre = "A", enlaceChat = "http://inseguro.com").aEntidad(0L)?.enlaceChat)
+        assertNull(PsicologoDto(id = "1", nombre = "A", enlaceChat = "javascript:alert(1)").aEntidad(0L)?.enlaceChat)
+        assertNull(PsicologoDto(id = "1", nombre = "A").aEntidad(0L)?.enlaceChat)
+    }
+
+    @Test
+    fun contenidoRemotoSeFiltraYTraduceSoloLoNecesario() {
+        val preguntas = listOf(
+            PreguntaDiaDto(1, " ¿Dormiste mal? ", orden = 2),
+            PreguntaDiaDto(2, "Retirada", activa = false)
+        )
+        val activas = preguntas.aEntidadesActivas()
+        assertEquals(listOf("¿Dormiste mal?"), activas.map { it.texto })
+
+        val enEspanol = ConsejoDto(1, "Toma agua.", idioma = "es")
+        val enIngles = ConsejoDto(2, "Drink water.")
+        assertEquals("Toma agua.", enEspanol.aEntidad().textoTraducido)
+        assertNull(enIngles.aEntidad().textoTraducido)
     }
 }

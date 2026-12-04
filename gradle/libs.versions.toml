@@ -1,6 +1,8 @@
 # Versiones fijadas para Android Studio Ladybug (2024.2): AGP 8.7.x + Gradle 8.10.2.
 [versions]
 mlkitImageLabeling = "17.0.9"
+mlkitTranslate = "17.0.3"
+mlkitSmartReply = "17.0.4"
 agp = "8.7.0"
 kotlin = "2.0.21"
 coreKtx = "1.13.1"
@@ -20,6 +22,8 @@ espressoCore = "3.6.1"
 
 [libraries]
 mlkit-image-labeling = { group = "com.google.mlkit", name = "image-labeling", version.ref = "mlkitImageLabeling" }
+mlkit-translate = { group = "com.google.mlkit", name = "translate", version.ref = "mlkitTranslate" }
+mlkit-smart-reply = { group = "com.google.mlkit", name = "smart-reply", version.ref = "mlkitSmartReply" }
 kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutinesTest" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }

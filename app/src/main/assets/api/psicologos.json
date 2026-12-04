@@ -7,7 +7,8 @@
     "modalidad": "Chat y videollamada",
     "ciudad": "Quito",
     "descripcion": "Acompaña a adolescentes con estrés académico, ansiedad y conflictos familiares.",
-    "disponible": true
+    "disponible": true,
+    "enlaceChat": "https://chat.example.com/dra-ana"
   },
   {
     "id": "2",
@@ -17,7 +18,8 @@
     "modalidad": "Chat",
     "ciudad": "Guayaquil",
     "descripcion": "Técnicas breves para manejar crisis de ansiedad y mejorar el descanso.",
-    "disponible": true
+    "disponible": true,
+    "enlaceChat": "https://chat.example.com/dr-luis"
   },
   {
     "id": "3",

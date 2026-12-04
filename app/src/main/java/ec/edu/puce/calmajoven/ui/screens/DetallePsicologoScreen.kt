@@ -41,6 +41,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import android.widget.Toast
+import android.net.Uri
+import android.content.Intent
+import android.content.Context
+import android.content.ActivityNotFoundException
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -74,6 +85,7 @@ fun DetallePsicologoRoute(
         onReintentar = viewModel::cargarDetalle,
         onApodoChange = viewModel::onApodoChange,
         onMensajeChange = viewModel::onMensajeChange,
+        onSugerencia = viewModel::onSugerenciaElegida,
         onEnviar = viewModel::enviarSolicitud,
         onCancelarSolicitud = viewModel::cancelarSolicitudEnviada,
         onDescartarError = viewModel::descartarErrorSolicitud
@@ -88,6 +100,7 @@ fun DetallePsicologoScreen(
     onReintentar: () -> Unit,
     onApodoChange: (String) -> Unit,
     onMensajeChange: (String) -> Unit,
+    onSugerencia: (String) -> Unit,
     onEnviar: () -> Unit,
     onCancelarSolicitud: () -> Unit,
     onDescartarError: () -> Unit
@@ -140,8 +153,10 @@ fun DetallePsicologoScreen(
                     formulario = uiState.formulario,
                     solicitud = uiState.solicitud,
                     cancelando = uiState.cancelando,
+                    sugerencias = uiState.sugerencias,
                     onApodoChange = onApodoChange,
                     onMensajeChange = onMensajeChange,
+                    onSugerencia = onSugerencia,
                     onEnviar = onEnviar,
                     onCancelarSolicitud = onCancelarSolicitud,
                     onDescartarError = onDescartarError
@@ -157,13 +172,16 @@ private fun ContenidoDetalle(
     formulario: SolicitudFormState,
     solicitud: RedUiState<SolicitudChat>,
     cancelando: Boolean,
+    sugerencias: List<String>,
     onApodoChange: (String) -> Unit,
     onMensajeChange: (String) -> Unit,
+    onSugerencia: (String) -> Unit,
     onEnviar: () -> Unit,
     onCancelarSolicitud: () -> Unit,
     onDescartarError: () -> Unit
 ) {
     val psicologo = detalle.psicologo
+    val contexto = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -196,6 +214,16 @@ private fun ContenidoDetalle(
                     style = MaterialTheme.typography.labelLarge,
                     color = if (psicologo.disponible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                 )
+                psicologo.enlaceChat?.let { enlace ->
+                    FilledTonalButton(
+                        onClick = { abrirEnlace(contexto, enlace) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.detalle_abrir_chat, psicologo.nombre))
+                    }
+                }
             }
         }
 
@@ -216,11 +244,14 @@ private fun ContenidoDetalle(
                     }
                 }
                 RedUiState.Idle, RedUiState.Loading -> FormularioSolicitud(
+                    nombreVoluntario = psicologo.nombre,
                     formulario = formulario,
                     habilitado = psicologo.disponible,
                     enviando = solicitud is RedUiState.Loading,
+                    sugerencias = sugerencias,
                     onApodoChange = onApodoChange,
                     onMensajeChange = onMensajeChange,
+                    onSugerencia = onSugerencia,
                     onEnviar = onEnviar
                 )
             }
@@ -228,13 +259,26 @@ private fun ContenidoDetalle(
     }
 }
 
+/** El enlace ya viene validado como https desde la capa de datos. */
+private fun abrirEnlace(contexto: Context, enlace: String) {
+    try {
+        contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(enlace)))
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(contexto, R.string.detalle_sin_navegador, Toast.LENGTH_SHORT).show()
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FormularioSolicitud(
+    nombreVoluntario: String,
     formulario: SolicitudFormState,
     habilitado: Boolean,
     enviando: Boolean,
+    sugerencias: List<String>,
     onApodoChange: (String) -> Unit,
     onMensajeChange: (String) -> Unit,
+    onSugerencia: (String) -> Unit,
     onEnviar: () -> Unit
 ) {
     Text(
@@ -242,6 +286,35 @@ private fun FormularioSolicitud(
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.semantics { heading() }
     )
+    // Saludo del voluntario: es el mensaje al que Smart Reply sugiere respuestas.
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Text(
+            text = stringResource(R.string.solicitud_saludo, nombreVoluntario),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        )
+    }
+    if (habilitado && sugerencias.isNotEmpty()) {
+        Text(
+            text = stringResource(R.string.solicitud_sugerencias),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            sugerencias.forEach { frase ->
+                SuggestionChip(
+                    onClick = { onSugerencia(frase) },
+                    label = { Text(frase) },
+                    enabled = !enviando,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                )
+            }
+        }
+    }
     OutlinedTextField(
         value = formulario.apodo,
         onValueChange = onApodoChange,
@@ -373,12 +446,14 @@ private fun DetallePsicologoPreview() {
                         actualizadoDesdeServidor = false
                     )
                 ),
-                formulario = SolicitudFormState(mensaje = "Hola, quisiera conversar.")
+                formulario = SolicitudFormState(mensaje = "Hola, quisiera conversar."),
+                sugerencias = listOf("Hola", "Necesito ayuda", "Gracias")
             ),
             onVolver = {},
             onReintentar = {},
             onApodoChange = {},
             onMensajeChange = {},
+            onSugerencia = {},
             onEnviar = {},
             onCancelarSolicitud = {},
             onDescartarError = {}

@@ -45,6 +45,13 @@
     <string name="resultado_saludo">Hola, %1$s</string>
     <string name="resultado_saludo_anonimo">Hola</string>
     <string name="resultado_puntaje">Puntaje: %1$d de 10</string>
+    <plurals name="resultado_puntos_dia">
+        <item quantity="one">Incluye %1$d punto por las preguntas de tu día.</item>
+        <item quantity="many">Incluye %1$d puntos por las preguntas de tu día.</item>
+        <item quantity="other">Incluye %1$d puntos por las preguntas de tu día.</item>
+    </plurals>
+    <string name="preguntas_dia_titulo">Preguntas sobre tu día (opcional)</string>
+    <string name="preguntas_dia_ayuda">Activa las que te pasaron hoy. Cada «sí» suma un punto a tu resultado.</string>
     <string name="resultado_horas_sueno">Dormiste %1$s h anoche.</string>
     <string name="consejo_sueno">Dormiste menos de 6 horas. Hoy intenta acostarte un poco antes y deja el celular fuera de la cama: el descanso ayuda a bajar el estrés.</string>
     <string name="resultado_recomendacion">Recomendación</string>
@@ -136,6 +143,16 @@
     <string name="cd_foto_anclaje">Foto que elegiste para el ejercicio</string>
 
     <!-- Anclaje guiado con ML Kit -->
+    <string name="consejo_titulo">Consejo del día</string>
+    <string name="consejo_traducido_ml_kit">Traducido en tu teléfono con ML Kit</string>
+    <string name="consejo_ver_original">Ver original</string>
+    <string name="consejo_ver_traduccion">Ver traducción</string>
+    <string name="consejo_traduciendo">Traduciendo en tu teléfono…</string>
+    <string name="consejo_sin_traduccion">Se traducirá al español la próxima vez que tengas Wi-Fi.</string>
+    <string name="detalle_abrir_chat">Abrir el chat de %1$s</string>
+    <string name="detalle_sin_navegador">No encontramos una app para abrir el enlace.</string>
+    <string name="solicitud_saludo">Hola, soy %1$s. ¿En qué te puedo ayudar hoy?</string>
+    <string name="solicitud_sugerencias">Frases sugeridas (Smart Reply en tu teléfono):</string>
     <string name="guias_anclaje_titulo">Anclaje guiado con la cámara</string>
     <string name="guias_anclaje_texto">Toma una foto y nombra lo que ves. Se analiza en tu teléfono.</string>
     <string name="anclaje_titulo" tools:ignore="TypographyDashes">Anclaje 5-4-3-2-1</string>

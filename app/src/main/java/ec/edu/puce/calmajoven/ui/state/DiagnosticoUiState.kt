@@ -27,6 +27,8 @@ data class TestFormState(
     val edadTexto: String = "",
     val respuestaTexto: String = "",
     val horasSuenoTexto: String = "",
+    /** Ids de las preguntas del día respondidas con «sí». */
+    val respuestasDia: Set<Long> = emptySet(),
     val opcionRapida: OpcionRapida? = null,
     @StringRes val errorRespuesta: Int? = null,
     @StringRes val errorEdad: Int? = null,

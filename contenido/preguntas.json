@@ -1,0 +1,6 @@
+[
+  { "id": 1, "texto": "¿Dormiste mal anoche?", "orden": 1, "activa": true },
+  { "id": 2, "texto": "¿Hoy tuviste una discusión o un mal momento con alguien?", "orden": 2, "activa": true },
+  { "id": 3, "texto": "¿Te sentiste solo o sola en algún momento del día?", "orden": 3, "activa": true },
+  { "id": 4, "texto": "¿Sentiste presión por tareas, exámenes o trabajo?", "orden": 4, "activa": true }
+]

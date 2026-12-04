@@ -16,8 +16,16 @@ sealed interface RedUiState<out T> {
     data class Error(@StringRes val mensaje: Int) : RedUiState<Nothing>
 }
 
+/** Consejo del día: texto original (inglés) y su traducción hecha en el teléfono. */
+data class ConsejoUi(
+    val original: String,
+    val traducido: String?,
+    val traduciendo: Boolean
+)
+
 data class GuiasUiState(
     val cargando: Boolean = true,
+    val consejo: ConsejoUi? = null,
     val ejercicios: EjerciciosParaTi = EjerciciosParaTi(ultimoNivel = null, ejercicios = emptyList()),
     val historial: List<EvaluacionEmocional> = emptyList(),
     val ultimaEliminada: EvaluacionEmocional? = null
@@ -42,5 +50,7 @@ data class DetallePsicologoUiState(
     val detalle: RedUiState<DetallePsicologo> = RedUiState.Loading,
     val formulario: SolicitudFormState = SolicitudFormState(),
     val solicitud: RedUiState<SolicitudChat> = RedUiState.Idle,
-    val cancelando: Boolean = false
+    val cancelando: Boolean = false,
+    /** Frases de Smart Reply (ML Kit) para empezar el mensaje; vacía si el modelo no está listo. */
+    val sugerencias: List<String> = emptyList()
 )

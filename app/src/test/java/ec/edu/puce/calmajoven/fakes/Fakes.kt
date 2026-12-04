@@ -1,18 +1,23 @@
 package ec.edu.puce.calmajoven.fakes
 
+import ec.edu.puce.calmajoven.domain.model.Consejo
 import ec.edu.puce.calmajoven.domain.model.DetallePsicologo
 import ec.edu.puce.calmajoven.domain.model.EjercicioRespiracion
 import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
 import ec.edu.puce.calmajoven.domain.model.LineaAyuda
+import ec.edu.puce.calmajoven.domain.model.PreguntaDia
 import ec.edu.puce.calmajoven.domain.model.PsicologoVoluntario
 import ec.edu.puce.calmajoven.domain.model.Resultado
 import ec.edu.puce.calmajoven.domain.model.ResultadoReconocimiento
 import ec.edu.puce.calmajoven.domain.model.SolicitudChat
+import ec.edu.puce.calmajoven.domain.repository.ContenidoRepository
 import ec.edu.puce.calmajoven.domain.repository.EjercicioRepository
 import ec.edu.puce.calmajoven.domain.repository.EvaluacionRepository
 import ec.edu.puce.calmajoven.domain.repository.LineaAyudaRepository
 import ec.edu.puce.calmajoven.domain.repository.PsicologoRepository
 import ec.edu.puce.calmajoven.domain.repository.ReconocedorImagenes
+import ec.edu.puce.calmajoven.domain.repository.SugeridorRespuestas
+import ec.edu.puce.calmajoven.domain.repository.TraductorTexto
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,5 +95,45 @@ class ReconocedorFake(private val respuesta: ResultadoReconocimiento) : Reconoce
     override suspend fun reconocer(uriImagen: String): ResultadoReconocimiento {
         llamadas++
         return respuesta
+    }
+}
+
+/** Contenido en memoria; cuenta las sincronizaciones y guarda las traducciones como Room. */
+class ContenidoRepositoryFake(
+    preguntas: List<PreguntaDia> = emptyList(),
+    consejos: List<Consejo> = emptyList()
+) : ContenidoRepository {
+    val preguntas = MutableStateFlow(preguntas)
+    val consejos = MutableStateFlow(consejos)
+    var sincronizaciones = 0
+
+    override fun observarPreguntas(): Flow<List<PreguntaDia>> = preguntas
+    override fun observarConsejos(): Flow<List<Consejo>> = consejos
+
+    override suspend fun sincronizar(): Resultado<Unit> {
+        sincronizaciones++
+        return Resultado.Exito(Unit)
+    }
+
+    override suspend fun guardarTraduccion(consejoId: Long, texto: String) {
+        consejos.value = consejos.value.map { if (it.id == consejoId) it.copy(textoTraducido = texto) else it }
+    }
+}
+
+/** Traductor falso: antepone "ES:" o devuelve null para simular el modelo sin descargar. */
+class TraductorFake(private val disponible: Boolean = true) : TraductorTexto {
+    val traducidos = mutableListOf<String>()
+    override suspend fun traducirAlEspanol(texto: String): String? {
+        if (!disponible) return null
+        traducidos += texto
+        return "ES: $texto"
+    }
+}
+
+class SugeridorFake(private val frases: List<String>) : SugeridorRespuestas {
+    var ultimoMensaje: String? = null
+    override suspend fun sugerir(mensajeRecibido: String): List<String> {
+        ultimoMensaje = mensajeRecibido
+        return frases
     }
 }

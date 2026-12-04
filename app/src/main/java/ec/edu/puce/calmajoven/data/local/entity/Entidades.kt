@@ -19,7 +19,9 @@ data class EvaluacionEntity(
     @ColumnInfo(name = "recomendacion") val recomendacion: String,
     @ColumnInfo(name = "fecha_registro") val fechaRegistro: Long,
     // Añadida en la versión 2 de la base (ver MIGRACION_1_2).
-    @ColumnInfo(name = "horas_sueno") val horasSueno: Double? = null
+    @ColumnInfo(name = "horas_sueno") val horasSueno: Double? = null,
+    // Añadida en la versión 3 (MIGRACION_2_3).
+    @ColumnInfo(name = "puntos_dia", defaultValue = "0") val puntosDia: Int = 0
 )
 
 /** Ejercicios disponibles sin conexión; se siembran al crear la base. */
@@ -61,5 +63,23 @@ data class PsicologoEntity(
     @ColumnInfo(name = "ciudad") val ciudad: String,
     @ColumnInfo(name = "descripcion") val descripcion: String,
     @ColumnInfo(name = "disponible") val disponible: Boolean,
-    @ColumnInfo(name = "sincronizado_en") val sincronizadoEn: Long
+    @ColumnInfo(name = "sincronizado_en") val sincronizadoEn: Long,
+    // Añadida en la versión 3 (MIGRACION_2_3).
+    @ColumnInfo(name = "enlace_chat") val enlaceChat: String? = null
+)
+
+/** Preguntas del día; se siembran al crear la base y se reemplazan al sincronizar. */
+@Entity(tableName = "preguntas_dia")
+data class PreguntaDiaEntity(
+    @PrimaryKey val id: Long,
+    @ColumnInfo(name = "texto") val texto: String,
+    @ColumnInfo(name = "orden") val orden: Int
+)
+
+/** Consejos en su idioma original y la traducción hecha en el teléfono (null hasta traducirlo). */
+@Entity(tableName = "consejos")
+data class ConsejoEntity(
+    @PrimaryKey val id: Long,
+    @ColumnInfo(name = "texto_original") val textoOriginal: String,
+    @ColumnInfo(name = "texto_traducido") val textoTraducido: String?
 )

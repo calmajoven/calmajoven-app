@@ -21,7 +21,8 @@ class EvaluarEstresUseCase(private val reloj: () -> Long = System::currentTimeMi
         apodo: String,
         edadTexto: String,
         respuestaTexto: String,
-        horasSuenoTexto: String = ""
+        horasSuenoTexto: String = "",
+        puntosDia: Int = 0
     ): ResultadoEvaluacion {
         val puntaje = respuestaTexto.trim().toIntOrNull()
             ?: return ResultadoEvaluacion.Invalida(ErrorValidacion.NIVEL_REQUERIDO)
@@ -41,14 +42,19 @@ class EvaluarEstresUseCase(private val reloj: () -> Long = System::currentTimeMi
             leerHoras(horasSuenoTexto) ?: return ResultadoEvaluacion.Invalida(ErrorValidacion.HORAS_SUENO_INVALIDAS)
         }
 
+        // Las preguntas del día suman puntos a la respuesta principal, sin pasar del máximo (10).
+        val extra = puntosDia.coerceAtLeast(0)
+        val total = (puntaje + extra).coerceAtMost(NivelEstres.PUNTAJE_VALIDO.last)
+
         return ResultadoEvaluacion.Valida(
             EvaluacionEmocional(
                 apodo = apodo.trim().take(MAX_APODO),
                 edad = edad,
-                puntaje = puntaje,
-                diagnostico = NivelEstres.desdePuntaje(puntaje),
+                puntaje = total,
+                diagnostico = NivelEstres.desdePuntaje(total),
                 fechaRegistro = reloj(),
-                horasSueno = horasSueno
+                horasSueno = horasSueno,
+                puntosDia = total - puntaje
             )
         )
     }

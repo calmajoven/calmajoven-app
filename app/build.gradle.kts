@@ -32,6 +32,11 @@ android {
         val apiBaseUrl = propiedadesLocales.getProperty("calmajoven.apiBaseUrl")
             ?: providers.gradleProperty("calmajoven.apiBaseUrl").getOrElse("")
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+
+        // Contenido dinámico (preguntas y consejos) publicado en el repositorio público. No es secreto.
+        val contenidoBaseUrl = propiedadesLocales.getProperty("calmajoven.contenidoBaseUrl")
+            ?: "https://raw.githubusercontent.com/calmajoven/calmajoven-app/main/contenido/"
+        buildConfigField("String", "CONTENIDO_BASE_URL", "\"$contenidoBaseUrl\"")
     }
 
     buildTypes {
@@ -58,6 +63,16 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+    // ML Kit trae librerías nativas por arquitectura (~33 MB cada una). En release se genera un
+    // APK por arquitectura en lugar de uno universal; el App Bundle de Play lo divide solo.
+    splits {
+        abi {
+            isEnable = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
         }
     }
     // MigrationTestHelper lee los esquemas exportados desde los assets de las pruebas.
@@ -94,6 +109,9 @@ dependencies {
 
     // ML Kit con el modelo incluido en el APK: etiqueta imágenes sin red y sin enviar fotos.
     implementation(libs.mlkit.image.labeling)
+    // Traducción (modelo descargable) y Smart Reply (modelo incluido), ambos en el dispositivo.
+    implementation(libs.mlkit.translate)
+    implementation(libs.mlkit.smart.reply)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

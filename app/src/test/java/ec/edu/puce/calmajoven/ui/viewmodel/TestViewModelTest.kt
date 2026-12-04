@@ -7,11 +7,18 @@ import ec.edu.puce.calmajoven.domain.model.NivelEstres
 import ec.edu.puce.calmajoven.domain.usecase.EvaluarEstresUseCase
 import ec.edu.puce.calmajoven.domain.usecase.GuardarEvaluacionUseCase
 import ec.edu.puce.calmajoven.domain.usecase.ObtenerEvaluacionUseCase
+import ec.edu.puce.calmajoven.domain.model.PreguntaDia
+import ec.edu.puce.calmajoven.domain.usecase.ObtenerPreguntasDiaUseCase
+import ec.edu.puce.calmajoven.domain.usecase.SincronizarContenidoUseCase
+import ec.edu.puce.calmajoven.fakes.ContenidoRepositoryFake
 import ec.edu.puce.calmajoven.fakes.EvaluacionRepositoryFake
 import ec.edu.puce.calmajoven.fakes.MainDispatcherRule
 import ec.edu.puce.calmajoven.ui.state.DiagnosticoUiState
 import ec.edu.puce.calmajoven.ui.state.OpcionRapida
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -24,12 +31,17 @@ class TestViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val repositorio = EvaluacionRepositoryFake()
+    private val contenido = ContenidoRepositoryFake(
+        preguntas = listOf(PreguntaDia(1, "¿Dormiste mal?"), PreguntaDia(2, "¿Discutiste con alguien?"))
+    )
 
     private fun crear(handle: SavedStateHandle = SavedStateHandle()) = TestViewModel(
         savedStateHandle = handle,
         evaluarEstres = EvaluarEstresUseCase(reloj = { 1_000L }),
         guardarEvaluacion = GuardarEvaluacionUseCase(repositorio),
-        obtenerEvaluacion = ObtenerEvaluacionUseCase(repositorio)
+        obtenerEvaluacion = ObtenerEvaluacionUseCase(repositorio),
+        obtenerPreguntas = ObtenerPreguntasDiaUseCase(contenido),
+        sincronizarContenido = SincronizarContenidoUseCase(contenido)
     )
 
     @Test
@@ -125,5 +137,31 @@ class TestViewModelTest {
         vm.evaluar()
         val guardada = repositorio.observarHistorial().first().single()
         assertEquals(5.5, guardada.horasSueno!!, 0.0)
+    }
+
+    @Test
+    fun preguntasDelDiaSumanAlPuntajeYSobrevivenAlProceso() = runTest {
+        val handle = SavedStateHandle()
+        val vm = crear(handle)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.preguntas.collect() }
+
+        vm.onRespuestaChange("6")
+        vm.onPreguntaDiaChange(1, true)
+        vm.onPreguntaDiaChange(2, true)
+        vm.onPreguntaDiaChange(2, false)
+        assertEquals(setOf(1L), crear(handle).formulario.value.respuestasDia)
+
+        vm.evaluar()
+        val guardada = repositorio.observarHistorial().first().single()
+        assertEquals(7, guardada.puntaje)
+        assertEquals(1, guardada.puntosDia)
+    }
+
+    @Test
+    fun sincronizaElContenidoUnaSolaVezPorSesion() {
+        val handle = SavedStateHandle()
+        crear(handle)
+        crear(handle)
+        assertEquals(1, contenido.sincronizaciones)
     }
 }

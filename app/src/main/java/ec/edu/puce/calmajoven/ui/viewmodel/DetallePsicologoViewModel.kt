@@ -15,6 +15,7 @@ import ec.edu.puce.calmajoven.domain.usecase.CancelarSolicitudUseCase
 import ec.edu.puce.calmajoven.domain.usecase.ObtenerDetallePsicologoUseCase
 import ec.edu.puce.calmajoven.domain.usecase.ResultadoSolicitud
 import ec.edu.puce.calmajoven.domain.usecase.SolicitarChatUseCase
+import ec.edu.puce.calmajoven.domain.usecase.SugerirFrasesUseCase
 import ec.edu.puce.calmajoven.ui.navigation.DetallePsicologoRuta
 import ec.edu.puce.calmajoven.ui.state.DetallePsicologoUiState
 import ec.edu.puce.calmajoven.ui.state.RedUiState
@@ -31,7 +32,8 @@ class DetallePsicologoViewModel(
     private val psicologoId: Long,
     private val obtenerDetalle: ObtenerDetallePsicologoUseCase,
     private val solicitarChat: SolicitarChatUseCase,
-    private val cancelarSolicitud: CancelarSolicitudUseCase
+    private val cancelarSolicitud: CancelarSolicitudUseCase,
+    private val sugerirFrases: SugerirFrasesUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -57,7 +59,17 @@ class DetallePsicologoViewModel(
                 is Resultado.Fallo -> RedUiState.Error(resultado.error.mensajeRes())
             }
             _uiState.update { it.copy(detalle = estado) }
+            if (estado is RedUiState.Success && _uiState.value.sugerencias.isEmpty()) {
+                val frases = sugerirFrases(estado.datos.psicologo.nombre)
+                _uiState.update { it.copy(sugerencias = frases) }
+            }
         }
+    }
+
+    /** Toca una frase sugerida: si el mensaje está vacío lo inicia; si no, la agrega al final. */
+    fun onSugerenciaElegida(frase: String) {
+        val actual = _uiState.value.formulario.mensaje.trimEnd()
+        onMensajeChange(if (actual.isEmpty()) frase else "$actual $frase")
     }
 
     fun onApodoChange(valor: String) = actualizarFormulario { it.copy(apodo = valor.take(24)) }
@@ -158,7 +170,8 @@ class DetallePsicologoViewModel(
                     psicologoId = savedStateHandle.toRoute<DetallePsicologoRuta>().psicologoId,
                     obtenerDetalle = ObtenerDetallePsicologoUseCase(contenedor.psicologoRepository),
                     solicitarChat = SolicitarChatUseCase(contenedor.psicologoRepository),
-                    cancelarSolicitud = CancelarSolicitudUseCase(contenedor.psicologoRepository)
+                    cancelarSolicitud = CancelarSolicitudUseCase(contenedor.psicologoRepository),
+                    sugerirFrases = SugerirFrasesUseCase(contenedor.sugeridorRespuestas)
                 )
             }
         }

@@ -1,7 +1,9 @@
 package ec.edu.puce.calmajoven.data.local
 
+import ec.edu.puce.calmajoven.data.local.entity.ConsejoEntity
 import ec.edu.puce.calmajoven.data.local.entity.EjercicioEntity
 import ec.edu.puce.calmajoven.data.local.entity.LineaAyudaEntity
+import ec.edu.puce.calmajoven.data.local.entity.PreguntaDiaEntity
 import ec.edu.puce.calmajoven.domain.model.NivelEstres
 
 /** Contenido inicial que la app necesita aunque nunca se haya conectado a internet. */
@@ -64,5 +66,23 @@ internal object SemillaDatos {
             esPrincipal = false,
             orden = 1
         )
+    )
+
+    // Copia inicial del contenido remoto (contenido/*.json en el repositorio): la app funciona
+    // aunque nunca se haya conectado. Al sincronizar se reemplaza por la versión publicada.
+    val preguntasDia = listOf(
+        PreguntaDiaEntity(id = 1, texto = "¿Dormiste mal anoche?", orden = 1),
+        PreguntaDiaEntity(id = 2, texto = "¿Hoy tuviste una discusión o un mal momento con alguien?", orden = 2),
+        PreguntaDiaEntity(id = 3, texto = "¿Te sentiste solo o sola en algún momento del día?", orden = 3)
+    )
+
+    val consejos = listOf(
+        ConsejoEntity(1, "Drink a glass of water and take three slow breaths before you check your phone.", null),
+        ConsejoEntity(2, "Write down one thing that went well today, no matter how small.", null),
+        ConsejoEntity(3, "Take a short walk outside. Even five minutes can lift your mood.", null),
+        ConsejoEntity(4, "Talk to someone you trust about how you feel. You do not have to carry it alone.", null),
+        ConsejoEntity(5, "Put your phone away one hour before bed to sleep better.", null),
+        ConsejoEntity(6, "Break a big task into small steps and celebrate each one you finish.", null),
+        ConsejoEntity(7, "Stretch your shoulders and neck for one minute when you feel tense.", null)
     )
 }

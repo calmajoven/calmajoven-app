@@ -40,11 +40,32 @@ class MigracionTest {
     }
 
     @Test
+    fun migracion2a3AgregaColumnasYSiembraElContenido() {
+        helper.createDatabase(NOMBRE, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO evaluaciones (apodo, edad, puntaje, diagnostico, recomendacion, fecha_registro, horas_sueno) " +
+                    "VALUES ('Sol', NULL, 5, 'MODERADO', 'MODERADO', 1000, 6.5)"
+            )
+        }
+        helper.runMigrationsAndValidate(NOMBRE, 3, true, MIGRACION_2_3).use { db ->
+            db.query("SELECT horas_sueno, puntos_dia FROM evaluaciones").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(6.5, cursor.getDouble(0), 0.0)
+                assertEquals(0, cursor.getInt(1))
+            }
+            db.query("SELECT COUNT(*) FROM preguntas_dia").use { assertTrue(it.moveToFirst()); assertEquals(SemillaDatos.preguntasDia.size, it.getInt(0)) }
+            db.query("SELECT COUNT(*) FROM consejos WHERE texto_traducido IS NULL").use {
+                assertTrue(it.moveToFirst()); assertEquals(SemillaDatos.consejos.size, it.getInt(0))
+            }
+        }
+    }
+
+    @Test
     fun roomAbreLaBaseMigradaConLaVersionActual() {
         helper.createDatabase(NOMBRE, 1).close()
         val contexto = InstrumentationRegistry.getInstrumentation().targetContext
         Room.databaseBuilder(contexto, AppDatabase::class.java, NOMBRE)
-            .addMigrations(MIGRACION_1_2)
+            .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
             .build()
             .apply { openHelper.writableDatabase.close() }
             .close()

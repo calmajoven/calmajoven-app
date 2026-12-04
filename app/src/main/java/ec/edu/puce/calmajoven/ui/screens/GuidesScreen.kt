@@ -51,6 +51,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import ec.edu.puce.calmajoven.ui.state.ConsejoUi
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
@@ -132,6 +138,8 @@ fun GuidesScreen(
                 .padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            uiState.consejo?.let { TarjetaConsejo(it) }
+
             TituloSeccion(stringResource(R.string.titulo_ejercicios))
             if (uiState.ejercicios.ejercicios.isEmpty()) {
                 TextoVacio(stringResource(R.string.ejercicios_vacio))
@@ -166,6 +174,65 @@ fun GuidesScreen(
                     items(items = uiState.historial, key = { it.id }) { evaluacion ->
                         ItemHistorial(evaluacion = evaluacion, onEliminar = { onEliminar(evaluacion) })
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Consejo del día: llega en inglés del servidor de contenido y ML Kit lo traduce en el teléfono. */
+@Composable
+private fun TarjetaConsejo(consejo: ConsejoUi) {
+    var verOriginal by rememberSaveable(consejo.original) { mutableStateOf(false) }
+    val mostrarTraduccion = consejo.traducido != null && !verOriginal
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+        ),
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(stringResource(R.string.consejo_titulo), style = MaterialTheme.typography.labelLarge)
+            if (mostrarTraduccion) {
+                Text(consejo.traducido.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+            } else {
+                // Se marca el idioma para que TalkBack lea el original con pronunciación inglesa.
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(localeList = LocaleList("en"))) { append(consejo.original) }
+                    },
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
+                when {
+                    consejo.traducido != null -> {
+                        Text(
+                            text = stringResource(R.string.consejo_traducido_ml_kit),
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { verOriginal = !verOriginal }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(if (verOriginal) R.string.consejo_ver_traduccion else R.string.consejo_ver_original))
+                        }
+                    }
+                    consejo.traduciendo -> {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.consejo_traduciendo), style = MaterialTheme.typography.labelMedium)
+                    }
+                    else -> Text(
+                        text = stringResource(R.string.consejo_sin_traduccion),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(end = 8.dp)
+                    )
                 }
             }
         }

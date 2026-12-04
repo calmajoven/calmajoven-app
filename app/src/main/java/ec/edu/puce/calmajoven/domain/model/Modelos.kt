@@ -14,7 +14,9 @@ data class EvaluacionEmocional(
     val diagnostico: NivelEstres,
     val fechaRegistro: Long,
     /** Horas dormidas la noche anterior; null si el usuario no respondió. */
-    val horasSueno: Double? = null
+    val horasSueno: Double? = null,
+    /** Puntos que sumaron las preguntas del día (ya incluidos en [puntaje]). */
+    val puntosDia: Int = 0
 ) {
     val suenoInsuficiente: Boolean get() = horasSueno != null && horasSueno < UMBRAL_SUENO_BAJO
 
@@ -55,7 +57,9 @@ data class PsicologoVoluntario(
     val modalidad: String,
     val ciudad: String,
     val descripcion: String,
-    val disponible: Boolean
+    val disponible: Boolean,
+    /** Enlace https del chat externo del voluntario; null si no tiene. */
+    val enlaceChat: String? = null
 )
 
 /** Detalle de un voluntario indicando si viene fresco del servidor o de la copia local. */

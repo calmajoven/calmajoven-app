@@ -6,9 +6,11 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import ec.edu.puce.calmajoven.data.local.entity.ConsejoEntity
 import ec.edu.puce.calmajoven.data.local.entity.EjercicioEntity
 import ec.edu.puce.calmajoven.data.local.entity.EvaluacionEntity
 import ec.edu.puce.calmajoven.data.local.entity.LineaAyudaEntity
+import ec.edu.puce.calmajoven.data.local.entity.PreguntaDiaEntity
 import ec.edu.puce.calmajoven.data.local.entity.PsicologoEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -76,5 +78,54 @@ abstract class PsicologoDao {
     open suspend fun reemplazarTodos(psicologos: List<PsicologoEntity>) {
         borrarTodos()
         insertarTodos(psicologos)
+    }
+}
+
+@Dao
+abstract class ContenidoDao {
+    @Query("SELECT * FROM preguntas_dia ORDER BY orden, id")
+    abstract fun observarPreguntas(): Flow<List<PreguntaDiaEntity>>
+
+    @Query("SELECT * FROM consejos ORDER BY id")
+    abstract fun observarConsejos(): Flow<List<ConsejoEntity>>
+
+    @Query("SELECT * FROM consejos")
+    protected abstract suspend fun consejosActuales(): List<ConsejoEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertarPreguntas(preguntas: List<PreguntaDiaEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertarConsejos(consejos: List<ConsejoEntity>)
+
+    @Query("DELETE FROM preguntas_dia")
+    protected abstract suspend fun borrarPreguntas()
+
+    @Query("DELETE FROM consejos")
+    protected abstract suspend fun borrarConsejos()
+
+    @Query("UPDATE consejos SET texto_traducido = :traduccion WHERE id = :id")
+    abstract suspend fun guardarTraduccion(id: Long, traduccion: String)
+
+    /**
+     * Reemplaza el contenido en una transacción. Si el texto de un consejo no cambió, se conserva
+     * su traducción para no volver a traducirlo.
+     */
+    @Transaction
+    open suspend fun reemplazar(preguntas: List<PreguntaDiaEntity>, consejos: List<ConsejoEntity>) {
+        val traducciones = consejosActuales().associateBy { it.id }
+        borrarPreguntas()
+        insertarPreguntas(preguntas)
+        borrarConsejos()
+        insertarConsejos(
+            consejos.map { nuevo ->
+                val anterior = traducciones[nuevo.id]
+                if (anterior != null && anterior.textoOriginal == nuevo.textoOriginal) {
+                    nuevo.copy(textoTraducido = anterior.textoTraducido)
+                } else {
+                    nuevo
+                }
+            }
+        )
     }
 }

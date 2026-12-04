@@ -24,6 +24,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -52,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -71,6 +74,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
 import ec.edu.puce.calmajoven.domain.model.NivelEstres
+import ec.edu.puce.calmajoven.domain.model.PreguntaDia
 import ec.edu.puce.calmajoven.ui.components.diagnosticoRes
 import ec.edu.puce.calmajoven.ui.components.etiquetaRes
 import ec.edu.puce.calmajoven.ui.components.recomendacionRes
@@ -92,9 +96,12 @@ fun TestRoute(
 ) {
     val formulario by viewModel.formulario.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val preguntas by viewModel.preguntas.collectAsStateWithLifecycle()
     TestScreen(
         formulario = formulario,
         uiState = uiState,
+        preguntasDia = preguntas,
+        onPreguntaDiaChange = viewModel::onPreguntaDiaChange,
         onApodoChange = viewModel::onApodoChange,
         onEdadChange = viewModel::onEdadChange,
         onHorasSuenoChange = viewModel::onHorasSuenoChange,
@@ -113,6 +120,8 @@ fun TestRoute(
 fun TestScreen(
     formulario: TestFormState,
     uiState: DiagnosticoUiState,
+    preguntasDia: List<PreguntaDia>,
+    onPreguntaDiaChange: (Long, Boolean) -> Unit,
     onApodoChange: (String) -> Unit,
     onEdadChange: (String) -> Unit,
     onHorasSuenoChange: (String) -> Unit,
@@ -159,6 +168,12 @@ fun TestScreen(
                 onRespuestaChange = onRespuestaChange,
                 onOpcionRapida = onOpcionRapida,
                 onEnviar = evaluar
+            )
+
+            PreguntasDelDia(
+                preguntas = preguntasDia,
+                respuestasSi = formulario.respuestasDia,
+                onCambio = onPreguntaDiaChange
             )
 
             Button(
@@ -266,6 +281,48 @@ fun FormularioEvaluacion(
             seleccionada = formulario.opcionRapida,
             onOpcionRapida = onOpcionRapida
         )
+    }
+}
+
+/** Preguntas cortas sobre el día (contenido dinámico). Cada «sí» suma un punto al resultado. */
+@Composable
+private fun PreguntasDelDia(
+    preguntas: List<PreguntaDia>,
+    respuestasSi: Set<Long>,
+    onCambio: (Long, Boolean) -> Unit
+) {
+    if (preguntas.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.preguntas_dia_titulo),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() }
+        )
+        Text(
+            text = stringResource(R.string.preguntas_dia_ayuda),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        preguntas.forEach { pregunta ->
+            val marcada = pregunta.id in respuestasSi
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .toggleable(value = marcada, role = Role.Switch, onValueChange = { onCambio(pregunta.id, it) })
+            ) {
+                Text(
+                    text = pregunta.texto,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp)
+                )
+                // La fila completa es el objetivo táctil; el Switch solo refleja el estado.
+                Switch(checked = marcada, onCheckedChange = null)
+            }
+        }
     }
 }
 
@@ -438,6 +495,12 @@ private fun TarjetaResultado(
                 drawStopIndicator = {},
                 modifier = Modifier.fillMaxWidth()
             )
+            if (evaluacion.puntosDia > 0) {
+                Text(
+                    text = pluralStringResource(R.plurals.resultado_puntos_dia, evaluacion.puntosDia, evaluacion.puntosDia),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             evaluacion.horasSueno?.let { horas ->
                 Text(
                     text = stringResource(R.string.resultado_horas_sueno, textoHoras(horas)),
@@ -519,6 +582,8 @@ private fun TestScreenPreview() {
                     horasSueno = 5.5
                 )
             ),
+            preguntasDia = listOf(PreguntaDia(1, "¿Dormiste mal anoche?"), PreguntaDia(2, "¿Te sentiste solo o sola hoy?")),
+            onPreguntaDiaChange = { _, _ -> },
             onApodoChange = {},
             onEdadChange = {},
             onHorasSuenoChange = {},

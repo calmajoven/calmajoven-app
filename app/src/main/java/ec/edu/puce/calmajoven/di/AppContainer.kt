@@ -4,6 +4,13 @@ import android.content.Context
 import ec.edu.puce.calmajoven.BuildConfig
 import ec.edu.puce.calmajoven.data.local.AppDatabase
 import ec.edu.puce.calmajoven.data.ml.ReconocedorMlKit
+import ec.edu.puce.calmajoven.data.ml.SugeridorSmartReply
+import ec.edu.puce.calmajoven.data.ml.TraductorMlKit
+import ec.edu.puce.calmajoven.data.remote.ContenidoApiService
+import ec.edu.puce.calmajoven.data.repository.ContenidoRepositoryImpl
+import ec.edu.puce.calmajoven.domain.repository.ContenidoRepository
+import ec.edu.puce.calmajoven.domain.repository.SugeridorRespuestas
+import ec.edu.puce.calmajoven.domain.repository.TraductorTexto
 import ec.edu.puce.calmajoven.data.remote.CalmaJovenApiService
 import ec.edu.puce.calmajoven.data.remote.JsonRed
 import ec.edu.puce.calmajoven.data.remote.simulado.ServidorSimuladoInterceptor
@@ -73,4 +80,29 @@ class AppContainer(context: Context) {
         PsicologoRepositoryImpl(api, baseDatos.psicologoDao(), io)
 
     val reconocedorImagenes: ReconocedorImagenes = ReconocedorMlKit(context, io)
+
+    // Cliente propio: el servidor simulado del directorio no debe interceptar el contenido.
+    private val clienteContenido = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .apply {
+            if (BuildConfig.DEBUG) {
+                addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BASIC))
+            }
+        }
+        .build()
+
+    private val contenidoApi: ContenidoApiService = Retrofit.Builder()
+        .baseUrl(BuildConfig.CONTENIDO_BASE_URL)
+        .client(clienteContenido)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+        .create(ContenidoApiService::class.java)
+
+    val contenidoRepository: ContenidoRepository =
+        ContenidoRepositoryImpl(contenidoApi, baseDatos.contenidoDao(), io)
+
+    val traductor: TraductorTexto = TraductorMlKit(io)
+
+    val sugeridorRespuestas: SugeridorRespuestas = SugeridorSmartReply(traductor, io)
 }
