@@ -32,7 +32,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -250,7 +249,11 @@ private fun TarjetaEjercicio(ejercicio: EjercicioRespiracion, recomendado: Boole
 @Composable
 private fun ItemHistorial(evaluacion: EvaluacionEmocional, onEliminar: () -> Unit) {
     val diagnostico = stringResource(evaluacion.diagnostico.diagnosticoRes())
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

@@ -147,58 +147,14 @@ fun TestScreen(
         ) {
             BurbujaAsistente()
 
-            OutlinedTextField(
-                value = formulario.apodo,
-                onValueChange = onApodoChange,
-                label = { Text(stringResource(R.string.campo_apodo)) },
-                supportingText = { Text(stringResource(R.string.campo_apodo_ayuda)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Words,
-                    imeAction = ImeAction.Next
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = formulario.edadTexto,
-                onValueChange = onEdadChange,
-                label = { Text(stringResource(R.string.campo_edad)) },
-                supportingText = {
-                    Text(stringResource(formulario.errorEdad ?: R.string.campo_edad_ayuda))
-                },
-                isError = formulario.errorEdad != null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = formulario.respuestaTexto,
-                onValueChange = onRespuestaChange,
-                label = { Text(stringResource(R.string.campo_respuesta)) },
-                supportingText = {
-                    Text(stringResource(formulario.errorRespuesta ?: R.string.campo_respuesta_ayuda))
-                },
-                isError = formulario.errorRespuesta != null || uiState is DiagnosticoUiState.Error,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(onDone = { evaluar() }),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text(
-                text = stringResource(R.string.opciones_rapidas),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            BotonesPuntajeRapido(
-                seleccionada = formulario.opcionRapida,
-                onOpcionRapida = onOpcionRapida
+            FormularioEvaluacion(
+                formulario = formulario,
+                respuestaConError = uiState is DiagnosticoUiState.Error,
+                onApodoChange = onApodoChange,
+                onEdadChange = onEdadChange,
+                onRespuestaChange = onRespuestaChange,
+                onOpcionRapida = onOpcionRapida,
+                onEnviar = evaluar
             )
 
             Button(
@@ -218,6 +174,78 @@ fun TestScreen(
                 modifier = Modifier.bringIntoViewRequester(resultadoRequester)
             )
         }
+    }
+}
+
+/**
+ * Formulario sin estado: recibe los valores y emite eventos, así se reutiliza y se prueba
+ * en vistas previas sin ViewModel (state hoisting).
+ */
+@Composable
+fun FormularioEvaluacion(
+    formulario: TestFormState,
+    respuestaConError: Boolean,
+    onApodoChange: (String) -> Unit,
+    onEdadChange: (String) -> Unit,
+    onRespuestaChange: (String) -> Unit,
+    onOpcionRapida: (OpcionRapida) -> Unit,
+    onEnviar: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        OutlinedTextField(
+            value = formulario.apodo,
+            onValueChange = onApodoChange,
+            label = { Text(stringResource(R.string.campo_apodo)) },
+            supportingText = { Text(stringResource(R.string.campo_apodo_ayuda)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Next
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = formulario.edadTexto,
+            onValueChange = onEdadChange,
+            label = { Text(stringResource(R.string.campo_edad)) },
+            supportingText = {
+                Text(stringResource(formulario.errorEdad ?: R.string.campo_edad_ayuda))
+            },
+            isError = formulario.errorEdad != null,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Next
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = formulario.respuestaTexto,
+            onValueChange = onRespuestaChange,
+            label = { Text(stringResource(R.string.campo_respuesta)) },
+            supportingText = {
+                Text(stringResource(formulario.errorRespuesta ?: R.string.campo_respuesta_ayuda))
+            },
+            isError = formulario.errorRespuesta != null || respuestaConError,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(onDone = { onEnviar() }),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            text = stringResource(R.string.opciones_rapidas),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        BotonesPuntajeRapido(
+            seleccionada = formulario.opcionRapida,
+            onOpcionRapida = onOpcionRapida
+        )
     }
 }
 

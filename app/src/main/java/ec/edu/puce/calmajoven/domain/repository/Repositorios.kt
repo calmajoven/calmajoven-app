@@ -33,7 +33,7 @@ interface LineaAyudaRepository {
 
 interface PsicologoRepository {
     /** Copia local del directorio; se actualiza sola cuando [sincronizar] escribe en Room. */
-    fun observarPsicologos(): Flow<List<PsicologoVoluntario>>
+    fun observarPsicologos(soloDisponibles: Boolean = false): Flow<List<PsicologoVoluntario>>
 
     /** GET del directorio remoto → reemplaza la caché local. Devuelve cuántos voluntarios llegaron. */
     suspend fun sincronizar(): Resultado<Int>

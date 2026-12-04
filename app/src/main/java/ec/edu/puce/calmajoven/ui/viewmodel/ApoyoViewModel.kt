@@ -14,10 +14,12 @@ import ec.edu.puce.calmajoven.domain.usecase.SincronizarPsicologosUseCase
 import ec.edu.puce.calmajoven.ui.state.ApoyoUiState
 import ec.edu.puce.calmajoven.ui.state.RedUiState
 import ec.edu.puce.calmajoven.ui.state.mensajeRes
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -30,12 +32,26 @@ class ApoyoViewModel(
 
     private val sincronizacion = MutableStateFlow<RedUiState<Int>>(RedUiState.Idle)
 
+    // El filtro vive en SavedStateHandle: sobrevive a la rotación y a la muerte del proceso.
+    private val soloDisponibles: StateFlow<Boolean> = savedStateHandle.getStateFlow(KEY_SOLO_DISPONIBLES, false)
+
+    // flatMapLatest cambia de consulta en Room cada vez que el usuario mueve el Switch.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val psicologos = soloDisponibles.flatMapLatest { filtro -> obtenerPsicologos(filtro) }
+
     val uiState: StateFlow<ApoyoUiState> = combine(
         obtenerLineas(),
-        obtenerPsicologos(),
+        psicologos,
+        soloDisponibles,
         sincronizacion
-    ) { lineas, psicologos, estadoRed ->
-        ApoyoUiState(cargando = false, lineas = lineas, psicologos = psicologos, sincronizacion = estadoRed)
+    ) { lineas, lista, filtro, estadoRed ->
+        ApoyoUiState(
+            cargando = false,
+            lineas = lineas,
+            psicologos = lista,
+            soloDisponibles = filtro,
+            sincronizacion = estadoRed
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ApoyoUiState())
 
     init {
@@ -57,12 +73,17 @@ class ApoyoViewModel(
         }
     }
 
+    fun onSoloDisponiblesChange(valor: Boolean) {
+        savedStateHandle[KEY_SOLO_DISPONIBLES] = valor
+    }
+
     fun avisoSincronizacionMostrado() {
         if (sincronizacion.value !is RedUiState.Loading) sincronizacion.value = RedUiState.Idle
     }
 
     companion object {
         private const val KEY_SINCRONIZADO = "apoyo_sincronizado"
+        private const val KEY_SOLO_DISPONIBLES = "apoyo_solo_disponibles"
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

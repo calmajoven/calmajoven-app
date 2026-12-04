@@ -1,9 +1,16 @@
 package ec.edu.puce.calmajoven.fakes
 
+import ec.edu.puce.calmajoven.domain.model.DetallePsicologo
 import ec.edu.puce.calmajoven.domain.model.EjercicioRespiracion
 import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
+import ec.edu.puce.calmajoven.domain.model.LineaAyuda
+import ec.edu.puce.calmajoven.domain.model.PsicologoVoluntario
+import ec.edu.puce.calmajoven.domain.model.Resultado
+import ec.edu.puce.calmajoven.domain.model.SolicitudChat
 import ec.edu.puce.calmajoven.domain.repository.EjercicioRepository
 import ec.edu.puce.calmajoven.domain.repository.EvaluacionRepository
+import ec.edu.puce.calmajoven.domain.repository.LineaAyudaRepository
+import ec.edu.puce.calmajoven.domain.repository.PsicologoRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,4 +58,26 @@ class EvaluacionRepositoryFake : EvaluacionRepository {
 class EjercicioRepositoryFake(lista: List<EjercicioRespiracion>) : EjercicioRepository {
     private val datos = MutableStateFlow(lista)
     override fun observarEjercicios(): Flow<List<EjercicioRespiracion>> = datos
+}
+
+class LineaAyudaRepositoryFake : LineaAyudaRepository {
+    override fun observarLineas(): Flow<List<LineaAyuda>> = MutableStateFlow(emptyList())
+}
+
+/** Directorio en memoria: el filtro imita la consulta `WHERE disponible = 1` del DAO. */
+class PsicologoRepositoryFake(lista: List<PsicologoVoluntario>) : PsicologoRepository {
+    private val datos = MutableStateFlow(lista)
+
+    override fun observarPsicologos(soloDisponibles: Boolean): Flow<List<PsicologoVoluntario>> =
+        datos.map { todos -> if (soloDisponibles) todos.filter { it.disponible } else todos }
+
+    override suspend fun sincronizar(): Resultado<Int> = Resultado.Exito(datos.value.size)
+
+    override suspend fun obtenerDetalle(id: Long): Resultado<DetallePsicologo> =
+        throw UnsupportedOperationException()
+
+    override suspend fun solicitarChat(solicitud: SolicitudChat): Resultado<SolicitudChat> =
+        Resultado.Exito(solicitud)
+
+    override suspend fun cancelarSolicitud(id: String): Resultado<Unit> = Resultado.Exito(Unit)
 }

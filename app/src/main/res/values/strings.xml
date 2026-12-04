@@ -91,6 +91,8 @@
     <string name="linea_boton">%1$s · %2$s</string>
     <string name="titulo_psicologos">Psicólogos Voluntarios:</string>
     <string name="psicologos_vacio">Aún no hay voluntarios guardados. Conéctate a internet y toca Actualizar.</string>
+    <string name="filtro_solo_disponibles">Solo disponibles</string>
+    <string name="psicologos_sin_disponibles">Ningún voluntario está disponible ahora. Desactiva el filtro para ver el directorio completo.</string>
     <string name="psicologos_descargando">Descargando el directorio de voluntarios…</string>
     <string name="psicologo_disponible">Disponible</string>
     <string name="psicologo_no_disponible">No disponible por ahora</string>

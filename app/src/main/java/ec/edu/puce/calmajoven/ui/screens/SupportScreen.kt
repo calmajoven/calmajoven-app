@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Person
@@ -22,6 +23,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
@@ -44,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -70,6 +74,7 @@ fun ApoyoRoute(
     SupportScreen(
         uiState = uiState,
         onSincronizar = viewModel::sincronizar,
+        onSoloDisponiblesChange = viewModel::onSoloDisponiblesChange,
         onAvisoSincronizacionMostrado = viewModel::avisoSincronizacionMostrado,
         onAbrirPsicologo = onAbrirPsicologo,
         bottomBar = bottomBar
@@ -81,6 +86,7 @@ fun ApoyoRoute(
 fun SupportScreen(
     uiState: ApoyoUiState,
     onSincronizar: () -> Unit,
+    onSoloDisponiblesChange: (Boolean) -> Unit,
     onAvisoSincronizacionMostrado: () -> Unit,
     onAbrirPsicologo: (Long) -> Unit,
     bottomBar: @Composable () -> Unit
@@ -167,17 +173,18 @@ fun SupportScreen(
                 }
             }
 
-            Text(
-                text = stringResource(R.string.titulo_psicologos),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp)
-                    .semantics { heading() }
+            EncabezadoDirectorio(
+                soloDisponibles = uiState.soloDisponibles,
+                onSoloDisponiblesChange = onSoloDisponiblesChange
             )
             if (uiState.psicologos.isEmpty()) {
                 Text(
                     text = stringResource(
-                        if (sincronizando) R.string.psicologos_descargando else R.string.psicologos_vacio
+                        when {
+                            sincronizando -> R.string.psicologos_descargando
+                            uiState.soloDisponibles -> R.string.psicologos_sin_disponibles
+                            else -> R.string.psicologos_vacio
+                        }
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -188,15 +195,52 @@ fun SupportScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    // Espacio inferior para que el FAB no tape la última tarjeta.
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    // Cada tarjeta trae su margen de 8 dp; abajo queda espacio para que el FAB no la tape.
+                    contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 88.dp)
                 ) {
                     items(items = uiState.psicologos, key = { it.id }) { psicologo ->
                         TarjetaPsicologo(psicologo = psicologo, onIrAlChat = { onAbrirPsicologo(psicologo.id) })
                     }
                 }
             }
+        }
+    }
+}
+
+/** Título de la lista con el filtro local «Solo disponibles» (consulta de Room, sin red). */
+@Composable
+private fun EncabezadoDirectorio(soloDisponibles: Boolean, onSoloDisponiblesChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.titulo_psicologos),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() }
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .toggleable(
+                    value = soloDisponibles,
+                    role = Role.Switch,
+                    onValueChange = onSoloDisponiblesChange
+                )
+                .padding(horizontal = 8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.filtro_solo_disponibles),
+                style = MaterialTheme.typography.labelLarge
+            )
+            Spacer(Modifier.width(8.dp))
+            // onCheckedChange = null: la fila completa es el objetivo táctil (accesibilidad).
+            Switch(checked = soloDisponibles, onCheckedChange = null)
         }
     }
 }
@@ -226,7 +270,14 @@ private fun BotonSos(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 private fun TarjetaPsicologo(psicologo: PsicologoVoluntario, onIrAlChat: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    // Tarjeta Material 3 con roles del tema (sin colores fijos), forma y margen estándar.
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(8.dp)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -282,6 +333,7 @@ private fun SupportScreenPreview() {
                 )
             ),
             onSincronizar = {},
+            onSoloDisponiblesChange = {},
             onAvisoSincronizacionMostrado = {},
             onAbrirPsicologo = {},
             bottomBar = {}

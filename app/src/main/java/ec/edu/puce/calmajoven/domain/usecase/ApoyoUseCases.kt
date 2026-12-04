@@ -15,7 +15,8 @@ class ObtenerLineasAyudaUseCase(private val repositorio: LineaAyudaRepository) {
 }
 
 class ObtenerPsicologosUseCase(private val repositorio: PsicologoRepository) {
-    operator fun invoke(): Flow<List<PsicologoVoluntario>> = repositorio.observarPsicologos()
+    operator fun invoke(soloDisponibles: Boolean = false): Flow<List<PsicologoVoluntario>> =
+        repositorio.observarPsicologos(soloDisponibles)
 }
 
 class SincronizarPsicologosUseCase(private val repositorio: PsicologoRepository) {

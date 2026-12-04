@@ -27,6 +27,7 @@ data class ApoyoUiState(
     val cargando: Boolean = true,
     val lineas: List<LineaAyuda> = emptyList(),
     val psicologos: List<PsicologoVoluntario> = emptyList(),
+    val soloDisponibles: Boolean = false,
     val sincronizacion: RedUiState<Int> = RedUiState.Idle
 )
 

@@ -29,8 +29,10 @@ class PsicologoRepositoryImpl(
     private val reloj: () -> Long = System::currentTimeMillis
 ) : PsicologoRepository {
 
-    override fun observarPsicologos(): Flow<List<PsicologoVoluntario>> =
-        dao.observarTodos().map { lista -> lista.map { it.aDominio() } }.flowOn(io)
+    override fun observarPsicologos(soloDisponibles: Boolean): Flow<List<PsicologoVoluntario>> =
+        (if (soloDisponibles) dao.observarDisponibles() else dao.observarTodos())
+            .map { lista -> lista.map { it.aDominio() } }
+            .flowOn(io)
 
     override suspend fun sincronizar(): Resultado<Int> {
         val dtos = when (val respuesta = llamadaSegura(io) { api.obtenerPsicologos() }) {

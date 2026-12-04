@@ -55,6 +55,10 @@ abstract class PsicologoDao {
     @Query("SELECT * FROM psicologos ORDER BY disponible DESC, nombre")
     abstract fun observarTodos(): Flow<List<PsicologoEntity>>
 
+    /** Filtro local del directorio: no consulta la red, solo la caché de Room. */
+    @Query("SELECT * FROM psicologos WHERE disponible = 1 ORDER BY nombre")
+    abstract fun observarDisponibles(): Flow<List<PsicologoEntity>>
+
     @Query("SELECT * FROM psicologos WHERE id = :id")
     abstract suspend fun obtenerPorId(id: Long): PsicologoEntity?
 
