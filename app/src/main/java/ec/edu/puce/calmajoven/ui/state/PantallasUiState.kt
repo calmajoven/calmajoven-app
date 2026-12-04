@@ -5,6 +5,7 @@ import ec.edu.puce.calmajoven.domain.model.DetallePsicologo
 import ec.edu.puce.calmajoven.domain.model.EjerciciosParaTi
 import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
 import ec.edu.puce.calmajoven.domain.model.LineaAyuda
+import ec.edu.puce.calmajoven.domain.model.NivelEstres
 import ec.edu.puce.calmajoven.domain.model.PsicologoVoluntario
 import ec.edu.puce.calmajoven.domain.model.SolicitudChat
 
@@ -27,13 +28,21 @@ data class GuiasUiState(
     val cargando: Boolean = true,
     val consejo: ConsejoUi? = null,
     val ejercicios: EjerciciosParaTi = EjerciciosParaTi(ultimoNivel = null, ejercicios = emptyList()),
+    /** Ids de los ejercicios que coinciden con el último diagnóstico (calculado en el ViewModel). */
+    val idsRecomendados: Set<Long> = emptySet(),
+    /** Historial ya filtrado por [filtroNivel]; la vista solo lo dibuja. */
     val historial: List<EvaluacionEmocional> = emptyList(),
+    val filtroNivel: NivelEstres? = null,
+    val conteoPorNivel: Map<NivelEstres, Int> = emptyMap(),
+    val totalHistorial: Int = 0,
     val ultimaEliminada: EvaluacionEmocional? = null
 )
 
 data class ApoyoUiState(
     val cargando: Boolean = true,
-    val lineas: List<LineaAyuda> = emptyList(),
+    /** Línea del botón SOS y el resto, separadas en el ViewModel. */
+    val lineaPrincipal: LineaAyuda? = null,
+    val lineasSecundarias: List<LineaAyuda> = emptyList(),
     val psicologos: List<PsicologoVoluntario> = emptyList(),
     val soloDisponibles: Boolean = false,
     val sincronizacion: RedUiState<Int> = RedUiState.Idle

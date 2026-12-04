@@ -143,6 +143,11 @@
     <string name="cd_foto_anclaje">Foto que elegiste para el ejercicio</string>
 
     <!-- Anclaje guiado con ML Kit -->
+    <string name="filtro_todos">Todos (%1$d)</string>
+    <string name="filtro_calma">Calma (%1$d)</string>
+    <string name="filtro_moderado">Moderado (%1$d)</string>
+    <string name="filtro_alto">Alto (%1$d)</string>
+    <string name="historial_filtro_vacio">No tienes diagnósticos de este nivel. Toca «Todos» para ver el historial completo.</string>
     <string name="consejo_titulo">Consejo del día</string>
     <string name="consejo_traducido_ml_kit">Traducido en tu teléfono con ML Kit</string>
     <string name="consejo_ver_original">Ver original</string>

@@ -4,7 +4,10 @@ import ec.edu.puce.calmajoven.domain.model.ErrorValidacion
 import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
 import ec.edu.puce.calmajoven.domain.model.NivelEstres
 import ec.edu.puce.calmajoven.domain.repository.EvaluacionRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 
 sealed interface ResultadoEvaluacion {
     data class Valida(val evaluacion: EvaluacionEmocional) : ResultadoEvaluacion
@@ -103,4 +106,28 @@ class ObtenerHistorialUseCase(private val repositorio: EvaluacionRepository) {
 
 class EliminarEvaluacionUseCase(private val repositorio: EvaluacionRepository) {
     suspend operator fun invoke(id: Long) = repositorio.eliminar(id)
+}
+
+/** Historial ya preparado para la vista: lista filtrada y conteos por nivel para los filtros. */
+data class HistorialFiltrado(
+    val filtro: NivelEstres?,
+    val evaluaciones: List<EvaluacionEmocional>,
+    val conteoPorNivel: Map<NivelEstres, Int>,
+    val total: Int
+)
+
+/**
+ * Filtra el historial por nivel y cuenta cuántos hay de cada uno. Es cómputo en memoria, así
+ * que corre en Dispatchers.Default y nunca en el hilo principal ni dentro de un Composable.
+ */
+class FiltrarHistorialUseCase(private val computo: CoroutineDispatcher = Dispatchers.Default) {
+    suspend operator fun invoke(historial: List<EvaluacionEmocional>, nivel: NivelEstres?): HistorialFiltrado =
+        withContext(computo) {
+            HistorialFiltrado(
+                filtro = nivel,
+                evaluaciones = if (nivel == null) historial else historial.filter { it.diagnostico == nivel },
+                conteoPorNivel = historial.groupingBy { it.diagnostico }.eachCount(),
+                total = historial.size
+            )
+        }
 }

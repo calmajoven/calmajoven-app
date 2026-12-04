@@ -14,12 +14,16 @@ import ec.edu.puce.calmajoven.domain.usecase.SincronizarPsicologosUseCase
 import ec.edu.puce.calmajoven.ui.state.ApoyoUiState
 import ec.edu.puce.calmajoven.ui.state.RedUiState
 import ec.edu.puce.calmajoven.ui.state.mensajeRes
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -27,8 +31,14 @@ class ApoyoViewModel(
     private val savedStateHandle: SavedStateHandle,
     obtenerLineas: ObtenerLineasAyudaUseCase,
     obtenerPsicologos: ObtenerPsicologosUseCase,
-    private val sincronizarPsicologos: SincronizarPsicologosUseCase
+    private val sincronizarPsicologos: SincronizarPsicologosUseCase,
+    computo: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
+
+    // La línea del botón SOS se separa aquí, no en el Composable.
+    private val lineasSeparadas = obtenerLineas()
+        .map { lineas -> lineas.firstOrNull { it.esPrincipal } to lineas.filterNot { it.esPrincipal } }
+        .flowOn(computo)
 
     private val sincronizacion = MutableStateFlow<RedUiState<Int>>(RedUiState.Idle)
 
@@ -40,14 +50,15 @@ class ApoyoViewModel(
     private val psicologos = soloDisponibles.flatMapLatest { filtro -> obtenerPsicologos(filtro) }
 
     val uiState: StateFlow<ApoyoUiState> = combine(
-        obtenerLineas(),
+        lineasSeparadas,
         psicologos,
         soloDisponibles,
         sincronizacion
-    ) { lineas, lista, filtro, estadoRed ->
+    ) { (principal, secundarias), lista, filtro, estadoRed ->
         ApoyoUiState(
             cargando = false,
-            lineas = lineas,
+            lineaPrincipal = principal,
+            lineasSecundarias = secundarias,
             psicologos = lista,
             soloDisponibles = filtro,
             sincronizacion = estadoRed

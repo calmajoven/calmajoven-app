@@ -51,6 +51,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilterChip
 import ec.edu.puce.calmajoven.ui.state.ConsejoUi
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.intl.LocaleList
@@ -92,6 +95,7 @@ fun GuiasRoute(
         onDeshacerEliminacion = viewModel::deshacerEliminacion,
         onAvisoMostrado = viewModel::avisoEliminacionMostrado,
         onAbrirAnclaje = onAbrirAnclaje,
+        onFiltroNivelChange = viewModel::onFiltroNivelChange,
         bottomBar = bottomBar
     )
 }
@@ -104,6 +108,7 @@ fun GuidesScreen(
     onDeshacerEliminacion: () -> Unit,
     onAvisoMostrado: () -> Unit,
     onAbrirAnclaje: () -> Unit,
+    onFiltroNivelChange: (NivelEstres?) -> Unit,
     bottomBar: @Composable () -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -131,47 +136,56 @@ fun GuidesScreen(
             }
             return@Scaffold
         }
-        Column(
+        // Una sola lista perezosa para toda la pantalla: con el consejo, los ejercicios y los
+        // filtros, el historial ya no queda apretado en el espacio que sobra.
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(top = 8.dp),
+                .padding(innerPadding),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            uiState.consejo?.let { TarjetaConsejo(it) }
+            uiState.consejo?.let { consejo -> item(key = "consejo") { TarjetaConsejo(consejo) } }
 
-            TituloSeccion(stringResource(R.string.titulo_ejercicios))
-            if (uiState.ejercicios.ejercicios.isEmpty()) {
-                TextoVacio(stringResource(R.string.ejercicios_vacio))
-            } else {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(items = uiState.ejercicios.ejercicios, key = { it.id }) { ejercicio ->
-                        TarjetaEjercicio(
-                            ejercicio = ejercicio,
-                            recomendado = uiState.ejercicios.ultimoNivel != null &&
-                                ejercicio.nivelRecomendado == uiState.ejercicios.ultimoNivel
-                        )
+            item(key = "titulo_ejercicios") { TituloSeccion(stringResource(R.string.titulo_ejercicios)) }
+            item(key = "ejercicios") {
+                if (uiState.ejercicios.ejercicios.isEmpty()) {
+                    TextoVacio(stringResource(R.string.ejercicios_vacio))
+                } else {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(items = uiState.ejercicios.ejercicios, key = { it.id }) { ejercicio ->
+                            // La vista solo consulta el resultado que preparó el ViewModel.
+                            TarjetaEjercicio(ejercicio = ejercicio, recomendado = ejercicio.id in uiState.idsRecomendados)
+                        }
                     }
                 }
             }
 
-            EntradaAnclajeGuiado(onClick = onAbrirAnclaje)
+            item(key = "anclaje") { EntradaAnclajeGuiado(onClick = onAbrirAnclaje) }
 
-            TituloSeccion(stringResource(R.string.titulo_historial))
+            item(key = "titulo_historial") { TituloSeccion(stringResource(R.string.titulo_historial)) }
+            if (uiState.totalHistorial > 0) {
+                item(key = "filtros") {
+                    FiltrosHistorial(
+                        seleccionado = uiState.filtroNivel,
+                        total = uiState.totalHistorial,
+                        conteoPorNivel = uiState.conteoPorNivel,
+                        onSeleccion = onFiltroNivelChange
+                    )
+                }
+            }
             if (uiState.historial.isEmpty()) {
-                TextoVacio(stringResource(R.string.historial_vacio))
+                item(key = "historial_vacio") {
+                    TextoVacio(
+                        stringResource(if (uiState.totalHistorial > 0) R.string.historial_filtro_vacio else R.string.historial_vacio)
+                    )
+                }
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(items = uiState.historial, key = { it.id }) { evaluacion ->
+                items(items = uiState.historial, key = { it.id }) { evaluacion ->
+                    Box(Modifier.padding(horizontal = 16.dp)) {
                         ItemHistorial(evaluacion = evaluacion, onEliminar = { onEliminar(evaluacion) })
                     }
                 }
@@ -267,6 +281,45 @@ private fun EntradaAnclajeGuiado(onClick: () -> Unit) {
             }
         }
     }
+}
+
+/** Filtros del historial: solo muestran los conteos ya calculados y emiten la selección. */
+@Composable
+private fun FiltrosHistorial(
+    seleccionado: NivelEstres?,
+    total: Int,
+    conteoPorNivel: Map<NivelEstres, Int>,
+    onSeleccion: (NivelEstres?) -> Unit
+) {
+    val opciones = listOf<Pair<NivelEstres?, String>>(null to stringResource(R.string.filtro_todos, total)) +
+        NivelEstres.entries.map { nivel ->
+            nivel to stringResource(nivel.etiquetaFiltroRes(), conteoPorNivel[nivel] ?: 0)
+        }
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(items = opciones, key = { it.first?.codigo ?: "todos" }) { (nivel, etiqueta) ->
+            val activo = nivel == seleccionado
+            FilterChip(
+                selected = activo,
+                onClick = { onSeleccion(nivel) },
+                label = { Text(etiqueta) },
+                leadingIcon = if (activo) {
+                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                } else {
+                    null
+                },
+                modifier = Modifier.heightIn(min = 48.dp)
+            )
+        }
+    }
+}
+
+private fun NivelEstres.etiquetaFiltroRes(): Int = when (this) {
+    NivelEstres.CALMA -> R.string.filtro_calma
+    NivelEstres.MODERADO -> R.string.filtro_moderado
+    NivelEstres.ALTO -> R.string.filtro_alto
 }
 
 @Composable
@@ -415,6 +468,7 @@ private fun GuidesScreenPreview() {
             onDeshacerEliminacion = {},
             onAvisoMostrado = {},
             onAbrirAnclaje = {},
+            onFiltroNivelChange = {},
             bottomBar = {}
         )
     }

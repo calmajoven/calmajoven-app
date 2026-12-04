@@ -147,8 +147,7 @@ fun SupportScreen(
                 Spacer(Modifier.size(4.dp))
             }
 
-            val principal = uiState.lineas.firstOrNull { it.esPrincipal }
-            if (principal != null) {
+            uiState.lineaPrincipal?.let { principal ->
                 BotonSos(
                     onClick = { marcar(principal) },
                     modifier = Modifier.padding(horizontal = 16.dp)
@@ -160,7 +159,7 @@ fun SupportScreen(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
             }
-            uiState.lineas.filterNot { it.esPrincipal }.forEach { linea ->
+            uiState.lineasSecundarias.forEach { linea ->
                 OutlinedButton(
                     onClick = { marcar(linea) },
                     modifier = Modifier
@@ -324,10 +323,8 @@ private fun SupportScreenPreview() {
         SupportScreen(
             uiState = ApoyoUiState(
                 cargando = false,
-                lineas = listOf(
-                    LineaAyuda(1, "ECU 911", "911", "Emergencias", esPrincipal = true),
-                    LineaAyuda(2, "Ministerio de Salud Pública", "171", "Salud", esPrincipal = false)
-                ),
+                lineaPrincipal = LineaAyuda(1, "ECU 911", "911", "Emergencias", esPrincipal = true),
+                lineasSecundarias = listOf(LineaAyuda(2, "Ministerio de Salud Pública", "171", "Salud", esPrincipal = false)),
                 psicologos = listOf(
                     PsicologoVoluntario(1, "Dra. Ana", "Psicología clínica juvenil", "Lun a Vie · 15:00–18:00", "Chat", "Quito", "", true),
                     PsicologoVoluntario(2, "Dr. Luis", "Manejo de ansiedad", "Sáb · 09:00–12:00", "Chat", "Guayaquil", "", false)

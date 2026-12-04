@@ -30,7 +30,8 @@ class ApoyoViewModelTest {
         savedStateHandle = handle,
         obtenerLineas = ObtenerLineasAyudaUseCase(LineaAyudaRepositoryFake()),
         obtenerPsicologos = ObtenerPsicologosUseCase(repositorio),
-        sincronizarPsicologos = SincronizarPsicologosUseCase(repositorio)
+        sincronizarPsicologos = SincronizarPsicologosUseCase(repositorio),
+        computo = mainDispatcherRule.dispatcher
     )
 
     @Test
