@@ -26,10 +26,10 @@ En Ecuador, la violencia urbana y la ansiedad económica afectan la estabilidad 
 
 **CalmaJoven EC** ofrece un espacio seguro en el teléfono:
 
-1. **Test de autoevaluación** (1 a 10) con diagnóstico orientativo y recomendación.
-2. **Guías de respiración** ordenadas según el último resultado, más el historial privado de diagnósticos (con las horas de sueño, si se registraron).
+1. **Test de autoevaluación** (1 a 10) más **preguntas cortas sobre el día** que suman puntos, con diagnóstico orientativo y recomendación.
+2. **Guías de respiración** ordenadas según el último resultado, un **consejo del día traducido en el teléfono** y el historial privado de diagnósticos (con las horas de sueño, si se registraron).
 3. **Anclaje 5-4-3-2-1 guiado**: el usuario toma una foto y **ML Kit**, dentro del teléfono, le muestra los objetos que reconoce para que los nombre en voz alta.
-4. **Red de apoyo en Ecuador**: botón SOS al ECU 911, línea del MSP (171) y un directorio de psicólogos voluntarios con filtro «Solo disponibles» y solicitud de chat.
+4. **Red de apoyo en Ecuador**: botón SOS al ECU 911, línea del MSP (171) y un directorio de psicólogos voluntarios con filtro «Solo disponibles», enlace a su chat y solicitud de chat con **frases sugeridas por Smart Reply**.
 
 **Público:** jóvenes de **13 a 25 años** con teléfonos Android de gama de entrada y media. Android tiene el **75.92 %** del mercado móvil del país, por eso la app usa `minSdk 24` y funciona sin conexión.
 
@@ -49,7 +49,7 @@ En Ecuador, la violencia urbana y la ansiedad económica afectan la estabilidad 
 | Lifecycle / Navigation | 2.8.7 / 2.8.5 (rutas tipadas `@Serializable`) |
 | Room | 2.6.1 (procesado con KSP, esquemas exportados y migraciones) |
 | Retrofit / OkHttp | 2.11.0 / 4.12.0, convertidor kotlinx-serialization 1.7.3 |
-| ML Kit | Image Labeling 17.0.9 (modelo incluido en el APK) |
+| ML Kit | Image Labeling 17.0.9 y Smart Reply 17.0.4 (modelos incluidos); Translation 17.0.3 (modelo descargable) |
 | Ventanas adaptativas | material3-window-size-class (BOM) |
 | Pruebas | JUnit 4, kotlinx-coroutines-test 1.8.1, AndroidX Test y room-testing 2.6.1 |
 
@@ -93,8 +93,8 @@ ec.edu.puce.calmajoven/
 │                     SincronizarPsicologos, ObtenerDetallePsicologo, SolicitarChat…
 ├── data/
 │   ├── local/        AppDatabase (Singleton), Migraciones, SemillaDatos, entity/, dao/
-│   ├── remote/       CalmaJovenApiService, dto/, LlamadaSegura, simulado/
-│   ├── ml/           ReconocedorMlKit y diccionario local de etiquetas
+│   ├── remote/       CalmaJovenApiService, ContenidoApiService, dto/, LlamadaSegura, simulado/
+│   ├── ml/           ReconocedorMlKit, TraductorMlKit, SugeridorSmartReply, diccionario de etiquetas
 │   ├── mapper/       Entity ⇄ Dominio ⇄ DTO
 │   └── repository/   Implementaciones offline-first
 └── ui/
@@ -121,18 +121,22 @@ El ViewModel de detalle lee el argumento con `savedStateHandle.toRoute<DetallePs
 
 ## 4. Base de datos local (Room)
 
-Archivo `calmajoven.db`, versión 2. Los esquemas exportados (1 y 2) están en [`app/schemas/`](app/schemas).
+Archivo `calmajoven.db`, versión 3. Los esquemas exportados (1, 2 y 3) están en [`app/schemas/`](app/schemas).
 
 | Tabla | Llave primaria | Columnas | Restricciones |
 |---|---|---|---|
-| `evaluaciones` | `id` autogenerada | apodo, edad (nullable), puntaje, diagnostico, recomendacion, fecha_registro, horas_sueno (nullable, v2) | índice en `fecha_registro` |
+| `evaluaciones` | `id` autogenerada | apodo, edad (nullable), puntaje, diagnostico, recomendacion, fecha_registro, horas_sueno (nullable, v2), puntos_dia (v3) | índice en `fecha_registro` |
 | `ejercicios_respiracion` | `id` autogenerada | titulo, descripcion, pasos, duracion_minutos, nivel_recomendado | se siembran al crear la base |
 | `lineas_ayuda` | `id` autogenerada | nombre, telefono, descripcion, es_principal, orden | `telefono` único; se siembran al crear la base |
-| `psicologos` | `id` del servidor | nombre, especialidad, horario, modalidad, ciudad, descripcion, disponible, sincronizado_en | caché del API; se reemplaza en una `@Transaction` |
+| `psicologos` | `id` del servidor | nombre, especialidad, horario, modalidad, ciudad, descripcion, disponible, sincronizado_en, enlace_chat (v3) | caché del API; se reemplaza en una `@Transaction` |
+| `preguntas_dia` | `id` del servidor | texto, orden | v3; se siembra y se reemplaza al sincronizar |
+| `consejos` | `id` del servidor | texto_original, texto_traducido (nullable) | v3; la traducción se conserva si el texto no cambió |
 
 Los DAO exponen `Flow<List<Entity>>` para lecturas observables y funciones `suspend` para escrituras. El filtro «Solo disponibles» es una consulta propia (`WHERE disponible = 1`): el ViewModel cambia de consulta con `flatMapLatest` cuando el usuario mueve el `Switch`.
 
-**Migración v1 → v2** ([`Migraciones.kt`](app/src/main/java/ec/edu/puce/calmajoven/data/local/Migraciones.kt)): `ALTER TABLE evaluaciones ADD COLUMN horas_sueno REAL`. El historial existente se conserva; no se usa `fallbackToDestructiveMigration`.
+**Migraciones** ([`Migraciones.kt`](app/src/main/java/ec/edu/puce/calmajoven/data/local/Migraciones.kt)), sin `fallbackToDestructiveMigration`, así que el historial se conserva:
+- **v1 → v2:** columna `horas_sueno`.
+- **v2 → v3:** columnas `puntos_dia` y `enlace_chat`, tablas `preguntas_dia` y `consejos` sembradas con consultas parametrizadas.
 
 ---
 
@@ -144,6 +148,8 @@ Los DAO exponen `Flow<List<Entity>>` para lecturas observables y funciones `susp
 | `GET` | `psicologos/{id}` | Detalle de un voluntario (si falla, se usa la caché) |
 | `POST` | `solicitudes` | Crea una solicitud de chat |
 | `DELETE` | `solicitudes/{id}` | Cancela la solicitud |
+| `GET` | `preguntas.json` | Preguntas del día (servidor de contenido) |
+| `GET` | `consejos.json` | Consejos de bienestar en inglés (servidor de contenido) |
 
 Ejemplo de `psicologos` (el mismo JSON está en [`app/src/main/assets/api/psicologos.json`](app/src/main/assets/api/psicologos.json)):
 ```json
@@ -166,11 +172,14 @@ calmajoven.apiBaseUrl=https://XXXXXXXX.mockapi.io/api/v1/
 
 | Recurso | Campos |
 |---|---|
-| `psicologos` | `nombre`, `especialidad`, `horario`, `modalidad`, `ciudad`, `descripcion` (String) · `disponible` (Boolean) |
+| `psicologos` | `nombre`, `especialidad`, `horario`, `modalidad`, `ciudad`, `descripcion`, `enlaceChat` (String, opcional y solo `https`) · `disponible` (Boolean) |
 | `solicitudes` | `psicologoId`, `apodo`, `mensaje`, `estado` (String) · `fechaCreacion` (Number) |
 
 - Los cuerpos JSON se envían con `encodeDefaults = true` ([`JsonRed`](app/src/main/java/ec/edu/puce/calmajoven/data/remote/JsonRed.kt)). Si se omiten los campos con su valor por defecto, MockAPI los rellena con datos inventados.
 - **Sin URL configurada** (o para desarrollar sin internet) la app usa un servidor simulado dentro de OkHttp con la misma forma JSON. En modo avión responde como un servidor inaccesible.
+
+### Contenido dinámico
+El plan gratuito de MockAPI permite solo dos recursos, así que las preguntas del día y los consejos se publican como JSON en la carpeta [`contenido/`](contenido) de este repositorio y la app los descarga desde `raw.githubusercontent.com` (`BuildConfig.CONTENIDO_BASE_URL`, modificable con `calmajoven.contenidoBaseUrl` en `local.properties`). Basta un commit en `main` para cambiarlos, sin reinstalar la app. Sin conexión se usa la copia sembrada en Room.
 
 ---
 
@@ -185,6 +194,14 @@ calmajoven.apiBaseUrl=https://XXXXXXXX.mockapi.io/api/v1/
 ---
 
 ## 7. ML Kit en el dispositivo
+
+Todo el procesamiento ocurre en el teléfono: ni fotos ni textos se envían a un servidor.
+
+| Función | API de ML Kit | Dónde |
+|---|---|---|
+| Traducción offline | Translation (inglés → español) | Consejo del día en Guías. El modelo (~30 MB) se descarga una vez y solo con Wi-Fi; la traducción se guarda en Room. Mientras tanto se muestra el original, marcado en inglés para TalkBack. |
+| Frases sugeridas | Smart Reply | Solicitud de chat. Smart Reply solo procesa inglés: recibe el saludo del voluntario en inglés y sus sugerencias se traducen al español antes de mostrarse. |
+| Reconocimiento de objetos | Image Labeling | Anclaje 5-4-3-2-1 (detalles abajo). |
 
 El ejercicio **Anclaje 5-4-3-2-1** usa **Image Labeling** con el modelo base incluido en el APK:
 
@@ -201,6 +218,7 @@ El ejercicio **Anclaje 5-4-3-2-1** usa **Image Labeling** con el modelo base inc
 |---|---|
 | Rotación | Los ViewModel sobreviven al cambio de configuración. El `NavHost` ocupa el mismo lugar con barra o con riel, así la pestaña y el estado guardado de cada pantalla se conservan. |
 | Muerte del proceso | `SavedStateHandle` guarda los campos del test (incluidas las horas de sueño), el id del último resultado (que se vuelve a leer de Room), el formulario y número de la solicitud de chat, el filtro «Solo disponibles» y el resultado del anclaje con las cosas ya nombradas. |
+| Contenido sin conexión | Las preguntas del día y los consejos (con su traducción) viven en Room. |
 | Cámara abierta | La URI de la foto pendiente vive en `rememberSaveable`: si el sistema mata la app mientras la cámara está abierta, la foto se recupera al volver. |
 | Sin conexión | Room es la fuente de verdad: el historial, los ejercicios, las líneas SOS y el directorio en caché siguen visibles. |
 | Estado visual | `rememberSaveable` guarda qué tarjeta de ejercicio está desplegada. |
@@ -213,6 +231,8 @@ El ejercicio **Anclaje 5-4-3-2-1** usa **Image Labeling** con el modelo base inc
 ./gradlew :app:assembleDebug
 ```
 
+En release se genera un APK por arquitectura (`arm64-v8a`, `armeabi-v7a`, `x86_64`) porque las librerías nativas de ML Kit ocupan unos 33 MB cada una; para Google Play se usa `bundleRelease`.
+
 ```bash
 ./gradlew :app:testDebugUnitTest
 ```
@@ -223,8 +243,8 @@ Pruebas instrumentadas (emulador o teléfono conectado):
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-- **Unitarias (36):** validación y clasificación del test, horas de sueño, ViewModels (guardado, restauración tras la muerte del proceso, validación en vivo, filtro de disponibles, anclaje), orden de los ejercicios, reconocimiento de objetos, mappers, parseo de JSON y errores de red.
-- **Instrumentadas (4):** DAOs contra SQLite real en memoria y la migración v1 → v2 con `MigrationTestHelper`, validada contra el esquema exportado.
+- **Unitarias (45):** validación y clasificación del test, horas de sueño, preguntas del día, ViewModels (guardado, restauración tras la muerte del proceso, validación en vivo, filtro de disponibles, anclaje), consejo del día y su traducción, Smart Reply, reconocimiento de objetos, enlaces seguros, mappers, parseo de JSON y errores de red.
+- **Instrumentadas (6):** DAOs contra SQLite real en memoria (incluida la conservación de traducciones) y las migraciones v1 → v2 y v2 → v3 con `MigrationTestHelper`, validadas contra los esquemas exportados.
 
 ---
 
@@ -242,7 +262,8 @@ Pruebas instrumentadas (emulador o teléfono conectado):
 | Room con migración y pruebas instrumentadas | 2 | ✔ |
 | Resiliencia con `SavedStateHandle` en todos los formularios y filtros | 2 | ✔ |
 | Interfaz final Material 3 / Material You adaptativa | 2 | ✔ |
-| ML Kit en el dispositivo (opcional) | 2 | ✔ |
+| ML Kit en el dispositivo: traducción offline, Smart Reply e Image Labeling | 2 | ✔ |
+| Contenido dinámico (preguntas y consejos) sin reinstalar | 2 | ✔ |
 
 ---
 
