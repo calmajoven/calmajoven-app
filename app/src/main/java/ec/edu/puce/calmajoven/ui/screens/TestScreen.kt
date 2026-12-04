@@ -74,6 +74,7 @@ import ec.edu.puce.calmajoven.domain.model.NivelEstres
 import ec.edu.puce.calmajoven.ui.components.diagnosticoRes
 import ec.edu.puce.calmajoven.ui.components.etiquetaRes
 import ec.edu.puce.calmajoven.ui.components.recomendacionRes
+import ec.edu.puce.calmajoven.ui.components.textoHoras
 import ec.edu.puce.calmajoven.ui.state.DiagnosticoUiState
 import ec.edu.puce.calmajoven.ui.state.OpcionRapida
 import ec.edu.puce.calmajoven.ui.state.TestFormState
@@ -96,6 +97,7 @@ fun TestRoute(
         uiState = uiState,
         onApodoChange = viewModel::onApodoChange,
         onEdadChange = viewModel::onEdadChange,
+        onHorasSuenoChange = viewModel::onHorasSuenoChange,
         onRespuestaChange = viewModel::onRespuestaChange,
         onOpcionRapida = viewModel::onOpcionRapida,
         onEvaluar = viewModel::evaluar,
@@ -113,6 +115,7 @@ fun TestScreen(
     uiState: DiagnosticoUiState,
     onApodoChange: (String) -> Unit,
     onEdadChange: (String) -> Unit,
+    onHorasSuenoChange: (String) -> Unit,
     onRespuestaChange: (String) -> Unit,
     onOpcionRapida: (OpcionRapida) -> Unit,
     onEvaluar: () -> Unit,
@@ -152,6 +155,7 @@ fun TestScreen(
                 respuestaConError = uiState is DiagnosticoUiState.Error,
                 onApodoChange = onApodoChange,
                 onEdadChange = onEdadChange,
+                onHorasSuenoChange = onHorasSuenoChange,
                 onRespuestaChange = onRespuestaChange,
                 onOpcionRapida = onOpcionRapida,
                 onEnviar = evaluar
@@ -187,6 +191,7 @@ fun FormularioEvaluacion(
     respuestaConError: Boolean,
     onApodoChange: (String) -> Unit,
     onEdadChange: (String) -> Unit,
+    onHorasSuenoChange: (String) -> Unit,
     onRespuestaChange: (String) -> Unit,
     onOpcionRapida: (OpcionRapida) -> Unit,
     onEnviar: () -> Unit,
@@ -216,6 +221,21 @@ fun FormularioEvaluacion(
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Next
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = formulario.horasSuenoTexto,
+            onValueChange = onHorasSuenoChange,
+            label = { Text(stringResource(R.string.campo_horas_sueno)) },
+            supportingText = {
+                Text(stringResource(formulario.errorHorasSueno ?: R.string.campo_horas_sueno_ayuda))
+            },
+            isError = formulario.errorHorasSueno != null,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Decimal,
                 imeAction = ImeAction.Next
             ),
             modifier = Modifier.fillMaxWidth()
@@ -418,9 +438,21 @@ private fun TarjetaResultado(
                 drawStopIndicator = {},
                 modifier = Modifier.fillMaxWidth()
             )
+            evaluacion.horasSueno?.let { horas ->
+                Text(
+                    text = stringResource(R.string.resultado_horas_sueno, textoHoras(horas)),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             Spacer(Modifier.size(4.dp))
             Text(stringResource(R.string.resultado_recomendacion), style = MaterialTheme.typography.labelLarge)
             Text(stringResource(nivel.recomendacionRes()), style = MaterialTheme.typography.bodyLarge)
+            if (evaluacion.suenoInsuficiente) {
+                Text(
+                    text = stringResource(R.string.consejo_sueno),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
             Text(
                 text = stringResource(R.string.resultado_aviso),
                 style = MaterialTheme.typography.bodyMedium,
@@ -470,7 +502,12 @@ private fun TarjetaError(mensaje: String) {
 private fun TestScreenPreview() {
     CalmaJovenTheme {
         TestScreen(
-            formulario = TestFormState(apodo = "Sol", respuestaTexto = "5", opcionRapida = OpcionRapida.MEDIO),
+            formulario = TestFormState(
+                apodo = "Sol",
+                horasSuenoTexto = "5,5",
+                respuestaTexto = "5",
+                opcionRapida = OpcionRapida.MEDIO
+            ),
             uiState = DiagnosticoUiState.Success(
                 EvaluacionEmocional(
                     id = 1,
@@ -478,11 +515,13 @@ private fun TestScreenPreview() {
                     edad = 17,
                     puntaje = 5,
                     diagnostico = NivelEstres.MODERADO,
-                    fechaRegistro = 0L
+                    fechaRegistro = 0L,
+                    horasSueno = 5.5
                 )
             ),
             onApodoChange = {},
             onEdadChange = {},
+            onHorasSuenoChange = {},
             onRespuestaChange = {},
             onOpcionRapida = {},
             onEvaluar = {},

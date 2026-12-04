@@ -12,8 +12,17 @@ data class EvaluacionEmocional(
     val edad: Int?,
     val puntaje: Int,
     val diagnostico: NivelEstres,
-    val fechaRegistro: Long
-)
+    val fechaRegistro: Long,
+    /** Horas dormidas la noche anterior; null si el usuario no respondió. */
+    val horasSueno: Double? = null
+) {
+    val suenoInsuficiente: Boolean get() = horasSueno != null && horasSueno < UMBRAL_SUENO_BAJO
+
+    companion object {
+        val RANGO_SUENO = 0.0..24.0
+        const val UMBRAL_SUENO_BAJO = 6.0
+    }
+}
 
 data class EjercicioRespiracion(
     val id: Long,

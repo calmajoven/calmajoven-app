@@ -52,6 +52,10 @@ class TestViewModel(
         actualizarFormulario { it.copy(edadTexto = soloDigitos(valor)) }
     }
 
+    fun onHorasSuenoChange(valor: String) {
+        actualizarFormulario { it.copy(horasSuenoTexto = soloDecimal(valor)) }
+    }
+
     fun onRespuestaChange(valor: String) {
         actualizarFormulario { it.copy(respuestaTexto = soloDigitos(valor), opcionRapida = null) }
     }
@@ -63,7 +67,7 @@ class TestViewModel(
     fun evaluar() {
         if (_uiState.value is DiagnosticoUiState.Loading) return
         val form = _formulario.value
-        when (val resultado = evaluarEstres(form.apodo, form.edadTexto, form.respuestaTexto)) {
+        when (val resultado = evaluarEstres(form.apodo, form.edadTexto, form.respuestaTexto, form.horasSuenoTexto)) {
             is ResultadoEvaluacion.Invalida ->
                 _uiState.value = DiagnosticoUiState.Error(resultado.error.mensajeRes())
 
@@ -92,19 +96,22 @@ class TestViewModel(
         savedStateHandle[KEY_APODO] = nuevo.apodo
         savedStateHandle[KEY_EDAD] = nuevo.edadTexto
         savedStateHandle[KEY_RESPUESTA] = nuevo.respuestaTexto
+        savedStateHandle[KEY_SUENO] = nuevo.horasSuenoTexto
         savedStateHandle[KEY_OPCION] = nuevo.opcionRapida?.name
         if (_uiState.value is DiagnosticoUiState.Error) _uiState.value = DiagnosticoUiState.Idle
     }
 
     private fun TestFormState.conErroresEnVivo() = copy(
         errorRespuesta = evaluarEstres.validarRespuesta(respuestaTexto)?.mensajeRes(),
-        errorEdad = evaluarEstres.validarEdadEnVivo(edadTexto)?.mensajeRes()
+        errorEdad = evaluarEstres.validarEdadEnVivo(edadTexto)?.mensajeRes(),
+        errorHorasSueno = evaluarEstres.validarHorasSueno(horasSuenoTexto)?.mensajeRes()
     )
 
     private fun leerFormulario() = TestFormState(
         apodo = savedStateHandle[KEY_APODO] ?: "",
         edadTexto = savedStateHandle[KEY_EDAD] ?: "",
         respuestaTexto = savedStateHandle[KEY_RESPUESTA] ?: "",
+        horasSuenoTexto = savedStateHandle[KEY_SUENO] ?: "",
         opcionRapida = savedStateHandle.get<String>(KEY_OPCION)
             ?.let { nombre -> OpcionRapida.entries.firstOrNull { it.name == nombre } }
     ).conErroresEnVivo()
@@ -114,11 +121,26 @@ class TestViewModel(
         private const val KEY_EDAD = "test_edad"
         private const val KEY_RESPUESTA = "test_respuesta"
         private const val KEY_OPCION = "test_opcion"
+        private const val KEY_SUENO = "test_horas_sueno"
         const val KEY_ULTIMO_ID = "test_ultimo_id"
-        private val CLAVES_FORMULARIO = listOf(KEY_APODO, KEY_EDAD, KEY_RESPUESTA, KEY_OPCION)
+        private val CLAVES_FORMULARIO = listOf(KEY_APODO, KEY_EDAD, KEY_RESPUESTA, KEY_OPCION, KEY_SUENO)
         private const val MAX_DIGITOS = 2
 
+        private const val MAX_CARACTERES_SUENO = 4
+
         private fun soloDigitos(valor: String) = valor.filter(Char::isDigit).take(MAX_DIGITOS)
+
+        /** Dígitos y un solo separador decimal ("7,5"); el rango 0-24 lo valida el caso de uso. */
+        private fun soloDecimal(valor: String): String {
+            var separador = false
+            return valor.filter { c ->
+                when {
+                    c.isDigit() -> true
+                    (c == ',' || c == '.') && !separador -> { separador = true; true }
+                    else -> false
+                }
+            }.take(MAX_CARACTERES_SUENO)
+        }
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

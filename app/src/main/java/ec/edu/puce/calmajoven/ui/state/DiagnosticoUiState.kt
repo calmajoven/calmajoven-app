@@ -26,7 +26,9 @@ data class TestFormState(
     val apodo: String = "",
     val edadTexto: String = "",
     val respuestaTexto: String = "",
+    val horasSuenoTexto: String = "",
     val opcionRapida: OpcionRapida? = null,
     @StringRes val errorRespuesta: Int? = null,
-    @StringRes val errorEdad: Int? = null
+    @StringRes val errorEdad: Int? = null,
+    @StringRes val errorHorasSueno: Int? = null
 )

@@ -22,7 +22,8 @@ fun EvaluacionEntity.aDominio() = EvaluacionEmocional(
     edad = edad,
     puntaje = puntaje,
     diagnostico = NivelEstres.desdeCodigo(diagnostico) ?: NivelEstres.desdePuntaje(puntaje),
-    fechaRegistro = fechaRegistro
+    fechaRegistro = fechaRegistro,
+    horasSueno = horasSueno
 )
 
 fun EvaluacionEmocional.aEntidad() = EvaluacionEntity(
@@ -32,7 +33,8 @@ fun EvaluacionEmocional.aEntidad() = EvaluacionEntity(
     puntaje = puntaje,
     diagnostico = diagnostico.codigo,
     recomendacion = diagnostico.codigo,
-    fechaRegistro = fechaRegistro
+    fechaRegistro = fechaRegistro,
+    horasSueno = horasSueno
 )
 
 fun EjercicioEntity.aDominio() = EjercicioRespiracion(

@@ -64,6 +64,7 @@ import ec.edu.puce.calmajoven.domain.model.EvaluacionEmocional
 import ec.edu.puce.calmajoven.domain.model.NivelEstres
 import ec.edu.puce.calmajoven.ui.components.diagnosticoRes
 import ec.edu.puce.calmajoven.ui.components.textoFecha
+import ec.edu.puce.calmajoven.ui.components.textoHoras
 import ec.edu.puce.calmajoven.ui.state.GuiasUiState
 import ec.edu.puce.calmajoven.ui.theme.CalmaJovenTheme
 import ec.edu.puce.calmajoven.ui.viewmodel.GuiasViewModel
@@ -267,7 +268,9 @@ private fun ItemHistorial(evaluacion: EvaluacionEmocional, onEliminar: () -> Uni
                     style = MaterialTheme.typography.bodyLarge
                 )
                 Text(
-                    text = stringResource(R.string.historial_puntaje, evaluacion.puntaje),
+                    text = evaluacion.horasSueno?.let { horas ->
+                        stringResource(R.string.historial_puntaje_sueno, evaluacion.puntaje, textoHoras(horas))
+                    } ?: stringResource(R.string.historial_puntaje, evaluacion.puntaje),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

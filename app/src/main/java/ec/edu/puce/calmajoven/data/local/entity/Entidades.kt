@@ -17,7 +17,9 @@ data class EvaluacionEntity(
     @ColumnInfo(name = "puntaje") val puntaje: Int,
     @ColumnInfo(name = "diagnostico") val diagnostico: String,
     @ColumnInfo(name = "recomendacion") val recomendacion: String,
-    @ColumnInfo(name = "fecha_registro") val fechaRegistro: Long
+    @ColumnInfo(name = "fecha_registro") val fechaRegistro: Long,
+    // Añadida en la versión 2 de la base (ver MIGRACION_1_2).
+    @ColumnInfo(name = "horas_sueno") val horasSueno: Double? = null
 )
 
 /** Ejercicios disponibles sin conexión; se siembran al crear la base. */

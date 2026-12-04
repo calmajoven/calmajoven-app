@@ -69,4 +69,33 @@ class EvaluarEstresUseCaseTest {
         assertNull(evaluar.validarRespuesta(""))
         assertEquals(ErrorValidacion.NIVEL_FUERA_DE_RANGO, evaluar.validarRespuesta("12"))
     }
+
+    @Test
+    fun horasDeSuenoVaciasSeGuardanComoNull() {
+        val resultado = evaluar("Sol", "", "5", "") as ResultadoEvaluacion.Valida
+        assertNull(resultado.evaluacion.horasSueno)
+    }
+
+    @Test
+    fun horasDeSuenoAceptanComaDecimal() {
+        val resultado = evaluar("Sol", "", "5", "6,5") as ResultadoEvaluacion.Valida
+        assertEquals(6.5, resultado.evaluacion.horasSueno!!, 0.0)
+        assertTrue(!resultado.evaluacion.suenoInsuficiente)
+    }
+
+    @Test
+    fun horasDeSuenoFueraDeRangoSonInvalidas() {
+        assertEquals(
+            ResultadoEvaluacion.Invalida(ErrorValidacion.HORAS_SUENO_INVALIDAS),
+            evaluar("Sol", "", "5", "25")
+        )
+        assertEquals(ErrorValidacion.HORAS_SUENO_INVALIDAS, evaluar.validarHorasSueno(","))
+        assertNull(evaluar.validarHorasSueno("24"))
+    }
+
+    @Test
+    fun menosDeSeisHorasActivaElConsejo() {
+        val resultado = evaluar("Sol", "", "5", "4") as ResultadoEvaluacion.Valida
+        assertTrue(resultado.evaluacion.suenoInsuficiente)
+    }
 }

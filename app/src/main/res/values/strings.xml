@@ -26,6 +26,8 @@
     <string name="campo_apodo_ayuda">No necesitamos tu nombre real.</string>
     <string name="campo_edad">Edad (opcional)</string>
     <string name="campo_edad_ayuda">Puedes mantenerla en reserva.</string>
+    <string name="campo_horas_sueno">Horas que dormiste anoche (opcional)</string>
+    <string name="campo_horas_sueno_ayuda">Dormir poco también influye en cómo te sientes.</string>
     <string name="campo_respuesta">Tu respuesta del 1 al 10</string>
     <string name="campo_respuesta_ayuda">Pregunta obligatoria.</string>
     <string name="opciones_rapidas">O elige una respuesta rápida:</string>
@@ -43,6 +45,8 @@
     <string name="resultado_saludo">Hola, %1$s</string>
     <string name="resultado_saludo_anonimo">Hola</string>
     <string name="resultado_puntaje">Puntaje: %1$d de 10</string>
+    <string name="resultado_horas_sueno">Dormiste %1$s h anoche.</string>
+    <string name="consejo_sueno">Dormiste menos de 6 horas. Hoy intenta acostarte un poco antes y deja el celular fuera de la cama: el descanso ayuda a bajar el estrés.</string>
     <string name="resultado_recomendacion">Recomendación</string>
     <string name="resultado_aviso">Este resultado es orientativo. Si lo necesitas, en la pestaña Ayuda hay personas listas para escucharte.</string>
     <string name="error_titulo">Revisa tus respuestas</string>
@@ -50,6 +54,7 @@
     <!-- Errores de validación -->
     <string name="error_nivel_requerido">Falta responder la pregunta: escribe un número del 1 al 10 o elige Bajo, Medio o Alto.</string>
     <string name="error_nivel_rango">El nivel de estrés va del 1 al 10.</string>
+    <string name="error_horas_sueno">Escribe un número entre 0 y 24, por ejemplo 7 o 6,5. Si prefieres, déjalo vacío.</string>
     <string name="error_edad_invalida">La edad debe ser un número entre 10 y 99. Si prefieres, déjala vacía.</string>
     <string name="error_mensaje_requerido">Escribe un mensaje corto para que el voluntario sepa cómo ayudarte.</string>
     <string name="error_guardado">No pudimos guardar tu resultado en el teléfono. Inténtalo de nuevo.</string>
@@ -81,6 +86,7 @@
     <string name="historial_vacio">Aún no tienes diagnósticos. Haz tu primer test en la pestaña Test.</string>
     <string name="historial_item">• %1$s: %2$s</string>
     <string name="historial_puntaje">Puntaje %1$d/10</string>
+    <string name="historial_puntaje_sueno">Puntaje %1$d/10 · %2$s h de sueño</string>
     <string name="historial_eliminado">Diagnóstico eliminado</string>
     <string name="fecha_hoy">Hoy</string>
     <string name="fecha_ayer">Ayer</string>

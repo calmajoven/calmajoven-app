@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
         LineaAyudaEntity::class,
         PsicologoEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -43,6 +43,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun getInstance(context: Context, scope: CoroutineScope): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, NOMBRE)
+                    .addMigrations(MIGRACION_1_2)
                     .addCallback(SembrarDatosCallback(context.applicationContext, scope))
                     .build()
                     .also { INSTANCE = it }

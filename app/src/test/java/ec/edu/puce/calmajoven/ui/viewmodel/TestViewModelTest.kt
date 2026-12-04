@@ -107,4 +107,23 @@ class TestViewModelTest {
         assertEquals("", vm.formulario.value.respuestaTexto)
         assertNull(handle.get<Long>(TestViewModel.KEY_ULTIMO_ID))
     }
+
+    @Test
+    fun horasDeSuenoSeFiltranValidanYSobrevivenAlProceso() = runTest {
+        val handle = SavedStateHandle()
+        val vm = crear(handle)
+        vm.onHorasSuenoChange("7,5,3h")
+        assertEquals("7,53", vm.formulario.value.horasSuenoTexto)
+        vm.onHorasSuenoChange("30")
+        assertEquals(R.string.error_horas_sueno, vm.formulario.value.errorHorasSueno)
+
+        vm.onHorasSuenoChange("5,5")
+        assertNull(vm.formulario.value.errorHorasSueno)
+        assertEquals("5,5", crear(handle).formulario.value.horasSuenoTexto)
+
+        vm.onOpcionRapida(OpcionRapida.MEDIO)
+        vm.evaluar()
+        val guardada = repositorio.observarHistorial().first().single()
+        assertEquals(5.5, guardada.horasSueno!!, 0.0)
+    }
 }

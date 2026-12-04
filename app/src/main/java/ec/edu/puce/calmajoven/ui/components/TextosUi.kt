@@ -7,6 +7,7 @@ import ec.edu.puce.calmajoven.R
 import ec.edu.puce.calmajoven.domain.model.NivelEstres
 import ec.edu.puce.calmajoven.ui.state.OpcionRapida
 import java.text.DateFormat
+import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Date
 
@@ -47,6 +48,10 @@ fun fechaRelativa(epochMillis: Long, hoy: Calendar = Calendar.getInstance()): Fe
         else -> FechaRelativa.Otra(dia.time)
     }
 }
+
+/** "7,5" o "7.5" según la configuración regional; sin decimales cuando la cifra es entera. */
+fun textoHoras(horas: Double): String =
+    NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(horas)
 
 /** Respeta la configuración regional del dispositivo para el formato de la fecha. */
 @Composable

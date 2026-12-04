@@ -17,7 +17,12 @@ sealed interface ResultadoEvaluacion {
  */
 class EvaluarEstresUseCase(private val reloj: () -> Long = System::currentTimeMillis) {
 
-    operator fun invoke(apodo: String, edadTexto: String, respuestaTexto: String): ResultadoEvaluacion {
+    operator fun invoke(
+        apodo: String,
+        edadTexto: String,
+        respuestaTexto: String,
+        horasSuenoTexto: String = ""
+    ): ResultadoEvaluacion {
         val puntaje = respuestaTexto.trim().toIntOrNull()
             ?: return ResultadoEvaluacion.Invalida(ErrorValidacion.NIVEL_REQUERIDO)
         validarRespuesta(respuestaTexto)?.let { return ResultadoEvaluacion.Invalida(it) }
@@ -30,13 +35,20 @@ class EvaluarEstresUseCase(private val reloj: () -> Long = System::currentTimeMi
                 ?: return ResultadoEvaluacion.Invalida(ErrorValidacion.EDAD_INVALIDA)
         }
 
+        val horasSueno: Double? = if (horasSuenoTexto.isBlank()) {
+            null
+        } else {
+            leerHoras(horasSuenoTexto) ?: return ResultadoEvaluacion.Invalida(ErrorValidacion.HORAS_SUENO_INVALIDAS)
+        }
+
         return ResultadoEvaluacion.Valida(
             EvaluacionEmocional(
                 apodo = apodo.trim().take(MAX_APODO),
                 edad = edad,
                 puntaje = puntaje,
                 diagnostico = NivelEstres.desdePuntaje(puntaje),
-                fechaRegistro = reloj()
+                fechaRegistro = reloj(),
+                horasSueno = horasSueno
             )
         )
     }
@@ -55,6 +67,15 @@ class EvaluarEstresUseCase(private val reloj: () -> Long = System::currentTimeMi
         if (texto.length < 2) return null
         return if (texto.toIntOrNull()?.let { it in RANGO_EDAD } == true) null else ErrorValidacion.EDAD_INVALIDA
     }
+
+    /** Campo opcional: vacío es válido; cualquier otro texto debe ser un número entre 0 y 24. */
+    fun validarHorasSueno(horasSuenoTexto: String): ErrorValidacion? =
+        if (horasSuenoTexto.isBlank() || leerHoras(horasSuenoTexto) != null) null
+        else ErrorValidacion.HORAS_SUENO_INVALIDAS
+
+    // Acepta coma o punto decimal: el teclado en español suele ofrecer la coma.
+    private fun leerHoras(texto: String): Double? =
+        texto.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in EvaluacionEmocional.RANGO_SUENO }
 
     companion object {
         val RANGO_EDAD = 10..99
