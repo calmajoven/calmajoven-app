@@ -12,8 +12,8 @@ Asignatura: Programación Móvil
 |---|---|
 | **Autores** | Ariel Chacha · Joan Santacruz · Anthony Rosero · Esteban García |
 | **Docente** | Ing. Juan Francisco Chafla A., PhD. |
-| **Entregable** | Proyecto Final · Fase 1: Cimientos y arquitectura (Semanas 11–12) |
-| **Versión** | 1.0.0-fase1 |
+| **Entregable** | Proyecto Final · Fase 2: Integración total y entrega final |
+| **Versión** | 2.0.0 |
 | **Licencia** | [MIT](LICENSE) |
 
 </div>
@@ -27,8 +27,9 @@ En Ecuador, la violencia urbana y la ansiedad económica afectan la estabilidad 
 **CalmaJoven EC** ofrece un espacio seguro en el teléfono:
 
 1. **Test de autoevaluación** (1 a 10) con diagnóstico orientativo y recomendación.
-2. **Guías de respiración** ordenadas según el último resultado, más el historial privado de diagnósticos.
-3. **Red de apoyo en Ecuador**: botón SOS al ECU 911, línea del MSP (171) y un directorio de psicólogos voluntarios con solicitud de chat.
+2. **Guías de respiración** ordenadas según el último resultado, más el historial privado de diagnósticos (con las horas de sueño, si se registraron).
+3. **Anclaje 5-4-3-2-1 guiado**: el usuario toma una foto y **ML Kit**, dentro del teléfono, le muestra los objetos que reconoce para que los nombre en voz alta.
+4. **Red de apoyo en Ecuador**: botón SOS al ECU 911, línea del MSP (171) y un directorio de psicólogos voluntarios con filtro «Solo disponibles» y solicitud de chat.
 
 **Público:** jóvenes de **13 a 25 años** con teléfonos Android de gama de entrada y media. Android tiene el **75.92 %** del mercado móvil del país, por eso la app usa `minSdk 24` y funciona sin conexión.
 
@@ -46,9 +47,11 @@ En Ecuador, la violencia urbana y la ansiedad económica afectan la estabilidad 
 | SDK | `compileSdk 36` · `targetSdk 36` · `minSdk 24` |
 | Jetpack Compose BOM | 2024.12.01 (Material 3, Google Fonts descargables) |
 | Lifecycle / Navigation | 2.8.7 / 2.8.5 (rutas tipadas `@Serializable`) |
-| Room | 2.6.1 (procesado con KSP) |
+| Room | 2.6.1 (procesado con KSP, esquemas exportados y migraciones) |
 | Retrofit / OkHttp | 2.11.0 / 4.12.0, convertidor kotlinx-serialization 1.7.3 |
-| Pruebas | JUnit 4, kotlinx-coroutines-test 1.8.1 |
+| ML Kit | Image Labeling 17.0.9 (modelo incluido en el APK) |
+| Ventanas adaptativas | material3-window-size-class (BOM) |
+| Pruebas | JUnit 4, kotlinx-coroutines-test 1.8.1, AndroidX Test y room-testing 2.6.1 |
 
 Todas las versiones viven en [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
@@ -68,7 +71,7 @@ Todas las versiones viven en [`gradle/libs.versions.toml`](gradle/libs.versions.
                                │ implementa (inversión de dependencias)
 ┌──────────────── DATA (infraestructura) ────────────────────────────────────────┐
 │ Repositorios · Room (Entity, DAO, AppDatabase) · Retrofit (DTO, ApiService)    │
-│ Mappers · llamadaSegura() · Servidor simulado                                  │
+│ Mappers · llamadaSegura() · Servidor simulado · ML Kit (ReconocedorMlKit)      │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -89,16 +92,17 @@ ec.edu.puce.calmajoven/
 │   └── usecase/      EvaluarEstres, GuardarEvaluacion, ObtenerEjerciciosRecomendados,
 │                     SincronizarPsicologos, ObtenerDetallePsicologo, SolicitarChat…
 ├── data/
-│   ├── local/        AppDatabase (Singleton), SemillaDatos, entity/, dao/
+│   ├── local/        AppDatabase (Singleton), Migraciones, SemillaDatos, entity/, dao/
 │   ├── remote/       CalmaJovenApiService, dto/, LlamadaSegura, simulado/
+│   ├── ml/           ReconocedorMlKit y diccionario local de etiquetas
 │   ├── mapper/       Entity ⇄ Dominio ⇄ DTO
 │   └── repository/   Implementaciones offline-first
 └── ui/
     ├── navigation/   NavGraph (NavHost único) y Rutas @Serializable
-    ├── screens/      Test, Guías, Apoyo, DetallePsicologo (Route + Screen)
+    ├── screens/      Test, Guías, Apoyo, DetallePsicologo, Anclaje (Route + Screen)
     ├── state/        DiagnosticoUiState, RedUiState, estados por pantalla
-    ├── viewmodel/    Test, Guias, Apoyo, DetallePsicologo
-    ├── components/   Marcador (ACTION_DIAL), textos y fechas
+    ├── viewmodel/    Test, Guias, Apoyo, DetallePsicologo, Anclaje
+    ├── components/   Marcador (ACTION_DIAL), textos, fechas y miniaturas
     └── theme/        Color, Theme (Material You), Type (Google Fonts)
 ```
 
@@ -109,6 +113,7 @@ ec.edu.puce.calmajoven/
 | `GuiasRuta` | `data object` | Catálogo con `LazyRow` + `LazyColumn` |
 | `AyudaRuta` | `data object` | Directorio y líneas de crisis |
 | `DetallePsicologoRuta(psicologoId: Long)` | `data class` | Detalle y sincronización remota (GET, POST, DELETE) |
+| `AnclajeRuta` | `data object` | Anclaje guiado con la cámara y ML Kit |
 
 El ViewModel de detalle lee el argumento con `savedStateHandle.toRoute<DetallePsicologoRuta>()`, sin claves de texto.
 
@@ -116,16 +121,18 @@ El ViewModel de detalle lee el argumento con `savedStateHandle.toRoute<DetallePs
 
 ## 4. Base de datos local (Room)
 
-Archivo `calmajoven.db`, versión 1. El esquema exportado está en [`app/schemas/`](app/schemas).
+Archivo `calmajoven.db`, versión 2. Los esquemas exportados (1 y 2) están en [`app/schemas/`](app/schemas).
 
 | Tabla | Llave primaria | Columnas | Restricciones |
 |---|---|---|---|
-| `evaluaciones` | `id` autogenerada | apodo, edad (nullable), puntaje, diagnostico, recomendacion, fecha_registro | índice en `fecha_registro` |
+| `evaluaciones` | `id` autogenerada | apodo, edad (nullable), puntaje, diagnostico, recomendacion, fecha_registro, horas_sueno (nullable, v2) | índice en `fecha_registro` |
 | `ejercicios_respiracion` | `id` autogenerada | titulo, descripcion, pasos, duracion_minutos, nivel_recomendado | se siembran al crear la base |
 | `lineas_ayuda` | `id` autogenerada | nombre, telefono, descripcion, es_principal, orden | `telefono` único; se siembran al crear la base |
 | `psicologos` | `id` del servidor | nombre, especialidad, horario, modalidad, ciudad, descripcion, disponible, sincronizado_en | caché del API; se reemplaza en una `@Transaction` |
 
-Los DAO exponen `Flow<List<Entity>>` para lecturas observables y funciones `suspend` para escrituras.
+Los DAO exponen `Flow<List<Entity>>` para lecturas observables y funciones `suspend` para escrituras. El filtro «Solo disponibles» es una consulta propia (`WHERE disponible = 1`): el ViewModel cambia de consulta con `flatMapLatest` cuando el usuario mueve el `Switch`.
+
+**Migración v1 → v2** ([`Migraciones.kt`](app/src/main/java/ec/edu/puce/calmajoven/data/local/Migraciones.kt)): `ALTER TABLE evaluaciones ADD COLUMN horas_sueno REAL`. El historial existente se conserva; no se usa `fallbackToDestructiveMigration`.
 
 ---
 
@@ -173,21 +180,34 @@ calmajoven.apiBaseUrl=https://XXXXXXXX.mockapi.io/api/v1/
 - **Sin colores fijos en la UI:** las pantallas solo leen roles del tema (`primary`, `error`, `surfaceVariant`…). El botón SOS usa `colorScheme.error`.
 - **Tipografía:** Nunito desde **Google Fonts descargables** ([`Type.kt`](app/src/main/java/ec/edu/puce/calmajoven/ui/theme/Type.kt)) con verificación de certificados (`font_certs.xml`).
 - **Edge-to-edge:** `enableEdgeToEdge()` y `Scaffold` con insets e `imePadding()`.
+- **Ventanas adaptativas:** `MainActivity` calcula el `WindowSizeClass`. En ancho compacto la navegación va en una barra inferior; en horizontal, tablets y plegables pasa a un `NavigationRail` y el contenido se limita a 840 dp.
 
 ---
 
-## 7. Resiliencia del estado
+## 7. ML Kit en el dispositivo
+
+El ejercicio **Anclaje 5-4-3-2-1** usa **Image Labeling** con el modelo base incluido en el APK:
+
+- La foto llega de la cámara (`TakePicture` + `FileProvider`, sin permiso `CAMERA`) o del selector de fotos del sistema (sin permisos de almacenamiento).
+- [`ReconocedorMlKit`](app/src/main/java/ec/edu/puce/calmajoven/data/ml/ReconocedorMlKit.kt) implementa la interfaz de dominio `ReconocedorImagenes`; decodifica la imagen en `Dispatchers.IO` y espera el resultado con `await()`.
+- `ReconocerObjetosUseCase` deja las etiquetas con confianza ≥ 0.6, sin repetidos y como máximo 8. Un diccionario local las traduce al español.
+- **Privacidad:** la imagen nunca sale del teléfono y no hace falta internet.
+
+---
+
+## 8. Resiliencia del estado
 
 | Escenario | Solución |
 |---|---|
-| Rotación | Los ViewModel sobreviven al cambio de configuración. |
-| Muerte del proceso | `SavedStateHandle` guarda los campos del test, el id del último resultado (que se vuelve a leer de Room) y el formulario y número de la solicitud de chat. |
+| Rotación | Los ViewModel sobreviven al cambio de configuración. El `NavHost` ocupa el mismo lugar con barra o con riel, así la pestaña y el estado guardado de cada pantalla se conservan. |
+| Muerte del proceso | `SavedStateHandle` guarda los campos del test (incluidas las horas de sueño), el id del último resultado (que se vuelve a leer de Room), el formulario y número de la solicitud de chat, el filtro «Solo disponibles» y el resultado del anclaje con las cosas ya nombradas. |
+| Cámara abierta | La URI de la foto pendiente vive en `rememberSaveable`: si el sistema mata la app mientras la cámara está abierta, la foto se recupera al volver. |
 | Sin conexión | Room es la fuente de verdad: el historial, los ejercicios, las líneas SOS y el directorio en caché siguen visibles. |
 | Estado visual | `rememberSaveable` guarda qué tarjeta de ejercicio está desplegada. |
 
 ---
 
-## 8. Compilar y probar
+## 9. Compilar y probar
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -197,22 +217,32 @@ calmajoven.apiBaseUrl=https://XXXXXXXX.mockapi.io/api/v1/
 ./gradlew :app:testDebugUnitTest
 ```
 
-Las pruebas unitarias cubren la validación y clasificación del test, el ViewModel (guardado, restauración tras la muerte del proceso, validación en vivo), el orden de los ejercicios recomendados, los mappers, el parseo de JSON y la clasificación de errores de red.
+Pruebas instrumentadas (emulador o teléfono conectado):
+
+```bash
+./gradlew :app:connectedDebugAndroidTest
+```
+
+- **Unitarias (36):** validación y clasificación del test, horas de sueño, ViewModels (guardado, restauración tras la muerte del proceso, validación en vivo, filtro de disponibles, anclaje), orden de los ejercicios, reconocimiento de objetos, mappers, parseo de JSON y errores de red.
+- **Instrumentadas (4):** DAOs contra SQLite real en memoria y la migración v1 → v2 con `MigrationTestHelper`, validada contra el esquema exportado.
 
 ---
 
-## 9. Alcance de la Fase 1 y pendientes para la Fase 2
+## 10. Alcance por fase
 
-| Requisito Fase 1 | Estado |
-|---|---|
-| `libs.versions.toml` centralizado | ✔ |
-| Grafo de navegación tipada (`@Serializable`, argumento `Long`) | ✔ |
-| Pantallas declarativas en Compose con UDF | ✔ |
-| Room: entidades, DAO y `RoomDatabase` Singleton | ✔ |
-| Capa de dominio y contratos de repositorio | ✔ |
-| Retrofit: servicio, DTOs y manejo de errores | ✔ (MockAPI real; servidor simulado como respaldo) |
-
-**Fase 2:** pruebas instrumentadas de Room, ventanas adaptativas (tablet/plegables) y el módulo opcional de ML Kit.
+| Requisito | Fase | Estado |
+|---|---|---|
+| `libs.versions.toml` centralizado | 1 | ✔ |
+| Grafo de navegación tipada (`@Serializable`, argumento `Long`) | 1 | ✔ |
+| Pantallas declarativas en Compose con UDF | 1 | ✔ |
+| Room: entidades, DAO y `RoomDatabase` Singleton | 1 | ✔ |
+| Capa de dominio y contratos de repositorio | 1 | ✔ |
+| Retrofit: servicio, DTOs y manejo de errores | 1 | ✔ (MockAPI real; servidor simulado como respaldo) |
+| Integración API → Room → Repositorio → ViewModel → UI | 2 | ✔ |
+| Room con migración y pruebas instrumentadas | 2 | ✔ |
+| Resiliencia con `SavedStateHandle` en todos los formularios y filtros | 2 | ✔ |
+| Interfaz final Material 3 / Material You adaptativa | 2 | ✔ |
+| ML Kit en el dispositivo (opcional) | 2 | ✔ |
 
 ---
 
